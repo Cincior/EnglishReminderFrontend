@@ -39,8 +39,13 @@ interface WordDAO {
     @Query("UPDATE words SET word = :word, translation = :translation WHERE id = :wordId")
     suspend fun updateWord(wordId: String, word: String, translation: String)
 
-    @Query("UPDATE words SET category = :category WHERE id = :wordId")
-    suspend fun updateCategory(wordId: String, category: String)
+    @Query("UPDATE words SET category = :categoryName, categoryId = :categoryId WHERE id = :wordId")
+    suspend fun updateCategory(wordId: String, categoryId: String, categoryName: String)
+
+    @Query(
+        "UPDATE words SET scheduledNotificationsCount = scheduledNotificationsCount + 1 WHERE id = :wordId"
+    )
+    suspend fun incrementScheduledNotificationsCount(wordId: String)
 
     @Query("DELETE FROM words WHERE id = :wordId")
     suspend fun deleteWordById(wordId: String)

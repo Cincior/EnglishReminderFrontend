@@ -44,7 +44,7 @@ import pl.cincior.englishreminder.core.presentation.components.AppTextField
 import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.LoadingButton
 import pl.cincior.englishreminder.core.presentation.components.NotificationDateTimePicker
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 
 @Composable
 fun AddWordRoute(
@@ -81,7 +81,7 @@ fun AddWordScreen(
     onWordChange: (String) -> Unit,
     onTranslationChange: (String) -> Unit,
     onForceDuplicateChange: (Boolean) -> Unit,
-    onCategorySelect: (WordCategory) -> Unit,
+    onCategorySelect: (UserCategory) -> Unit,
     onScheduleNotificationChange: (Boolean) -> Unit,
     onScheduleDateChanged: (Long?) -> Unit,
     onScheduleTimeChanged: (hour: Int, minute: Int) -> Unit,
@@ -150,7 +150,7 @@ fun AddWordScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     OutlinedTextField(
-                        value = uiState.selectedCategory.displayName,
+                        value = uiState.selectedCategory?.displayName.orEmpty(),
                         onValueChange = {},
                         readOnly = true,
                         enabled = false,
@@ -165,7 +165,7 @@ fun AddWordScreen(
                         onDismissRequest = { categoryDropdownExpanded = false },
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        WordCategory.entries.forEach { category ->
+                        uiState.categories.forEach { category ->
                             DropdownMenuItem(
                                 text = { Text(category.displayName) },
                                 onClick = {

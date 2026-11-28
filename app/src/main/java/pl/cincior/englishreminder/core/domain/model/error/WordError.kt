@@ -11,6 +11,8 @@ sealed interface WordError: RootError {
         CANNOT_CALCULATE_PREDICTION,
         PREDICTION_SERVICE_ERROR,
         CATEGORY_NOT_FOUND,
+        INVALID_CATEGORY,
+        DUPLICATE_CATEGORY,
         WRONG_TIME_FORMAT,
         WRONG_TIME,
         FAILED_TO_SCHEDULE_NOTIFICATION,
@@ -24,4 +26,6 @@ sealed interface WordError: RootError {
         SERVER_ERROR,
         UNKNOWN
     }
+
+    data class GraphQLMessage(val message: String) : WordError
 }

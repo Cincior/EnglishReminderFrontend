@@ -4,9 +4,15 @@ query GetUserWords {
         translation
         insertDateTime
         id
-        category
+        category {
+            id
+            name
+            isDefault
+        }
         memorizeChance
         correctAnswersCount
         incorrectAnswersCount
+        averageTimeToAnswer
+        scheduledNotificationsCount
     }
 }

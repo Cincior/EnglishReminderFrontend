@@ -47,6 +47,7 @@ class AuthRepositoryImpl @Inject constructor(
 
             val payload = response.data?.login ?: return Result.Error(AuthError.Data.UNKNOWN_ERROR)
 
+            // Invoke to send installationID
             FirebaseMessaging.getInstance().register()
             return Result.Success(AuthToken(payload.token, payload.refreshToken))
         } catch (_: ApolloException) {

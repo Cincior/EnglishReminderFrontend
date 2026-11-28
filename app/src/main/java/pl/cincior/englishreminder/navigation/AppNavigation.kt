@@ -17,6 +17,8 @@ import pl.cincior.englishreminder.feature.auth.presentation.reset_password.Reset
 import pl.cincior.englishreminder.feature.auth.presentation.reset_request.ResetRequestRoute
 import pl.cincior.englishreminder.feature.auth.presentation.verify.VerifyAccountRoute
 import pl.cincior.englishreminder.feature.words.presentation.add.AddWordRoute
+import pl.cincior.englishreminder.feature.words.presentation.attention.AttentionWordsRoute
+import pl.cincior.englishreminder.feature.words.presentation.category.CategoryListRoute
 import pl.cincior.englishreminder.feature.words.presentation.details.WordDetailsRoute
 import pl.cincior.englishreminder.feature.words.presentation.home.HomeRoute
 import pl.cincior.englishreminder.feature.words.presentation.list.WordListRoute
@@ -32,8 +34,14 @@ sealed interface Screen {
     @Serializable data class ResetPassword(val email: String? = null) : Screen
     @Serializable data object WordList : Screen
     @Serializable data class WordDetails(val id: String) : Screen
-    @Serializable data class WordTest(val wordId: String? = null, val category: String? = null) : Screen
+    @Serializable data class WordTest(
+        val wordId: String? = null,
+        val categoryId: String? = null,
+        val isAttentionTest: Boolean = false
+    ) : Screen
     @Serializable data object WordAdd : Screen
+    @Serializable data object AttentionWords : Screen
+    @Serializable data object CategoryList : Screen
 }
 
 @Composable
@@ -96,6 +104,12 @@ fun AppNavigation(
                 },
                 onNavigationToAddWord = {
                     navController.navigate(Screen.WordAdd)
+                },
+                onNavigateToAttentionWords = {
+                    navController.navigate(Screen.AttentionWords)
+                },
+                onNavigateToCategoryList = {
+                    navController.navigate(Screen.CategoryList)
                 }
             )
         }
@@ -152,7 +166,7 @@ fun AppNavigation(
                     navController.navigate(Screen.WordDetails(id = wordId))
                 },
                 onNavigateToCategoryTest = { category ->
-                    navController.navigate(Screen.WordTest(category = category.name))
+                    navController.navigate(Screen.WordTest(categoryId = category.id))
                 },
                 onBackClick = {
                     navController.popBackStack()
@@ -179,6 +193,24 @@ fun AppNavigation(
 
         composable<Screen.WordAdd> {
             AddWordRoute(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable<Screen.AttentionWords> {
+            AttentionWordsRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToWordDetails = { wordId ->
+                    navController.navigate(Screen.WordDetails(id = wordId))
+                },
+                onStartAttentionTest = {
+                    navController.navigate(Screen.WordTest(isAttentionTest = true))
+                }
+            )
+        }
+
+        composable<Screen.CategoryList> {
+            CategoryListRoute(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

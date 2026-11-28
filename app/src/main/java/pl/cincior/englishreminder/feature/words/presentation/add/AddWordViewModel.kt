@@ -12,7 +12,7 @@ import pl.cincior.englishreminder.R
 import pl.cincior.englishreminder.core.domain.model.Result
 import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
 import javax.inject.Inject
 
@@ -22,6 +22,28 @@ class AddWordViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AddWordUiState())
     val uiState: StateFlow<AddWordUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            wordRepository.getUserCategories().collect { result ->
+                when (result) {
+                    is Result.Success -> _uiState.update { state ->
+                        val selectedCategory = state.selectedCategory
+                            ?.let { selected -> result.data.firstOrNull { it.id == selected.id } }
+                            ?: result.data.firstOrNull()
+                        state.copy(categories = result.data, selectedCategory = selectedCategory)
+                    }
+                    is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText()) }
+                }
+            }
+        }
+        viewModelScope.launch {
+            when (val result = wordRepository.fetchUserCategories()) {
+                is Result.Success -> Unit
+                is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText()) }
+            }
+        }
+    }
 
     fun onWordChanged(newWord: String) {
         _uiState.update { it.copy(word = newWord, error = null) }
@@ -35,7 +57,7 @@ class AddWordViewModel @Inject constructor(
         _uiState.update { it.copy(forceDuplicate = force) }
     }
 
-    fun onCategorySelected(category: WordCategory) {
+    fun onCategorySelected(category: UserCategory) {
         _uiState.update { it.copy(selectedCategory = category) }
     }
 
@@ -56,6 +78,11 @@ class AddWordViewModel @Inject constructor(
 
     fun addWord() {
         val currentState = _uiState.value
+        val selectedCategory = currentState.selectedCategory
+        if (selectedCategory == null) {
+            _uiState.update { it.copy(error = UiText.DynamicString("Brak dostępnych kategorii")) }
+            return
+        }
         if (currentState.word.isBlank() || currentState.translation.isBlank()) {
             _uiState.update {
                 it.copy(error = UiText.StringResource(R.string.error_fill_word_and_translation))
@@ -70,7 +97,7 @@ class AddWordViewModel @Inject constructor(
                 word = currentState.word.trim(),
                 translation = currentState.translation.trim(),
                 forceDuplicate = currentState.forceDuplicate,
-                category = currentState.selectedCategory
+                categoryId = selectedCategory.id
             )
 
             when (addResult) {

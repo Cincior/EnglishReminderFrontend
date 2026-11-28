@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cincior.englishreminder.core.domain.model.Result
 import pl.cincior.englishreminder.core.presentation.asUiText
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
 import javax.inject.Inject
 
@@ -22,7 +22,7 @@ class WordListViewModel @Inject constructor(
 
     init {
         subscribeUserWords()
-        refreshWordsFromBackend()
+        subscribeCategories()
     }
 
     private fun subscribeUserWords() {
@@ -36,17 +36,32 @@ class WordListViewModel @Inject constructor(
         }
     }
 
-    fun refreshWordsFromBackend() {
+    private fun subscribeCategories() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = wordRepository.fetchUserWords()) {
-                is Result.Success -> _uiState.update { it.copy(isLoading = false) }
-                is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText(), isLoading = false) }
+            wordRepository.getUserCategories().collect { result ->
+                if (result is Result.Success) {
+                    _uiState.update { it.copy(categories = result.data) }
+                }
             }
         }
     }
 
-    fun onCategoryChange(category: WordCategory?) {
+    fun refreshWordsFromBackend() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            val wordsResult = wordRepository.fetchUserWords()
+            val categoriesResult = wordRepository.fetchUserCategories()
+            when (wordsResult) {
+                is Result.Success -> _uiState.update { it.copy(isLoading = false) }
+                is Result.Error -> _uiState.update { it.copy(error = wordsResult.error.asUiText(), isLoading = false) }
+            }
+            if (categoriesResult is Result.Error && wordsResult is Result.Success) {
+                _uiState.update { it.copy(error = categoriesResult.error.asUiText()) }
+            }
+        }
+    }
+
+    fun onCategoryChange(category: UserCategory?) {
         viewModelScope.launch {
             _uiState.update { it.copy(category = category, isCategoryExpanded = false) }
         }

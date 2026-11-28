@@ -56,7 +56,7 @@ import pl.cincior.englishreminder.core.presentation.components.AppTextField
 import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.LoadingButton
 import pl.cincior.englishreminder.core.presentation.components.NotificationDateTimePicker
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 
 @Composable
 fun WordDetailsRoute(
@@ -99,7 +99,7 @@ fun WordDetailsScreen(
     onNavigationBack: () -> Unit,
     onStartTest: (String) -> Unit,
     onToggleTranslationVisibility: () -> Unit,
-    onCategorySelect: (WordCategory) -> Unit,
+    onCategorySelect: (UserCategory) -> Unit,
     onToggleNotificationPicker: (Boolean) -> Unit,
     onScheduleDateChanged: (Long?) -> Unit,
     onScheduleTimeChanged: (hour: Int, minute: Int) -> Unit,
@@ -344,6 +344,46 @@ fun WordDetailsScreen(
                             }
                         }
 
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Średni czas odpowiedzi:",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                )
+                                Text(
+                                    text = if (word.correctAnswersCount + word.incorrectAnswersCount > 0) {
+                                        String.format(
+                                            java.util.Locale.getDefault(),
+                                            "%.1f s",
+                                            word.averageTimeToAnswer
+                                        )
+                                    } else {
+                                        "Brak danych"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Column {
+                                Text(
+                                    text = "Powiadomienia:",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                )
+                                Text(
+                                    text = word.scheduledNotificationsCount.toString(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
                         // Wybór kategorii
                         Column(modifier = Modifier.padding(top = 8.dp)) {
                             Text(
@@ -375,7 +415,7 @@ fun WordDetailsScreen(
                                     expanded = categoryDropdownExpanded,
                                     onDismissRequest = { categoryDropdownExpanded = false }
                                 ) {
-                                    WordCategory.entries.forEach { category ->
+                                    uiState.categories.forEach { category ->
                                         DropdownMenuItem(
                                             text = { Text(category.displayName) },
                                             onClick = {

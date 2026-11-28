@@ -1,5 +1,6 @@
 package pl.cincior.englishreminder.feature.words.presentation.test
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,13 +51,14 @@ fun WordTestRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val keyboardController = LocalSoftwareKeyboardController.current
+    BackHandler(enabled = uiState.isSubmitting) {}
     LaunchedEffect(uiState.isSubmitting) {
         if (uiState.isSubmitting) keyboardController?.hide()
     }
 
     WordTestScreen(
         uiState = uiState,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = { if (!uiState.isSubmitting) onNavigateBack() },
         onAnswerChange = viewModel::onAnswerChanged,
         onCheckAnswer = {
             keyboardController?.hide()

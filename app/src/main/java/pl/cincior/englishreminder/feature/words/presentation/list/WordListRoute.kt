@@ -29,6 +29,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import pl.cincior.englishreminder.core.presentation.components.WordListItem
 import pl.cincior.englishreminder.feature.words.domain.model.UserWord
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 
 private enum class MemorizeChanceSort {
     NONE,
@@ -53,11 +54,15 @@ private enum class MemorizeChanceSort {
 @Composable
 fun WordListRoute(
     onNavigateToWordDetails: (String) -> Unit,
-    onNavigateToCategoryTest: (WordCategory) -> Unit,
+    onNavigateToCategoryTest: (UserCategory) -> Unit,
     onBackClick: () -> Unit,
     viewModel: WordListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshWordsFromBackend()
+    }
 
     WordListScreen(
         uiState = uiState,
@@ -76,10 +81,10 @@ fun WordListRoute(
 fun WordListScreen(
     uiState: WordListUiState,
     onWordClick: (String) -> Unit,
-    onCategoryTestClick: (WordCategory) -> Unit,
+    onCategoryTestClick: (UserCategory) -> Unit,
     onBackClick: () -> Unit,
     onRefresh: () -> Unit,
-    onCategoryChange: (WordCategory?) -> Unit,
+    onCategoryChange: (UserCategory?) -> Unit,
     onCategoryDismiss: () -> Unit,
     onCategoryExpand: () -> Unit
 ) {
@@ -91,7 +96,7 @@ fun WordListScreen(
         var currentWords = uiState.wordList
 
         if (uiState.category != null) {
-            currentWords = currentWords.filter { word -> word.category == uiState.category }
+            currentWords = currentWords.filter { word -> word.category.id == uiState.category.id }
         }
 
         if (searchQuery.isNotBlank()) {
@@ -198,9 +203,9 @@ fun WordListScreen(
                             expanded = uiState.isCategoryExpanded,
                             onDismissRequest = { onCategoryDismiss() }
                         ) {
-                            for (category in WordCategory.entries) {
+                            for (category in uiState.categories) {
                                 DropdownMenuItem(
-                                    text = {Text(category.displayName)},
+                                    text = { Text(category.displayName) },
                                     onClick = { onCategoryChange(category) }
                                 )
                             }

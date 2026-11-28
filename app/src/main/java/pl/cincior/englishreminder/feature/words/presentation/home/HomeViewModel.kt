@@ -13,7 +13,9 @@ import pl.cincior.englishreminder.core.data.util.TokenClaimsService
 import pl.cincior.englishreminder.core.domain.model.Result
 import pl.cincior.englishreminder.core.domain.model.error.WordError
 import pl.cincior.englishreminder.core.domain.repository.TokenStorage
+import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
+import pl.cincior.englishreminder.feature.words.domain.model.UserWord
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -30,6 +32,7 @@ class HomeViewModel @Inject constructor(
     init {
         getNickname()
         subscribeUserWords()
+        subscribeUserCategories()
         refreshWordsFromBackend()
     }
 
@@ -39,9 +42,22 @@ class HomeViewModel @Inject constructor(
                 when (userWords) {
                     is Result.Success -> {
                         val sortedWords = userWords.data
-                        _uiState.update { it.copy(userWords = sortedWords, error = null) }
+                        val attentionWords = sortedWords
+                            .sortedWith(compareBy<UserWord> { word -> word.memorizeChance >= 0f }.thenBy { word -> word.memorizeChance })
+                            .take(10)
+                        _uiState.update { it.copy(userWords = sortedWords, attentionWords = attentionWords, error = null) }
                     }
-                    is Result.Error -> _uiState.update { it.copy(userWords = emptyList(), error = userWords.error.asUiText()) }
+                    is Result.Error -> _uiState.update { it.copy(userWords = emptyList(), attentionWords = emptyList(), error = userWords.error.asUiText()) }
+                }
+            }
+        }
+    }
+
+    private fun subscribeUserCategories() {
+        viewModelScope.launch {
+            wordRepository.getUserCategories().collect { categoriesResult ->
+                if (categoriesResult is Result.Success) {
+                    _uiState.update { it.copy(categories = categoriesResult.data) }
                 }
             }
         }
@@ -53,6 +69,7 @@ class HomeViewModel @Inject constructor(
             val result = withTimeoutOrNull(10_000L.milliseconds) {
                 wordRepository.fetchUserWords()
             }
+            wordRepository.fetchUserCategories()
 
             if (result == null) {
                 _uiState.update {
@@ -65,6 +82,66 @@ class HomeViewModel @Inject constructor(
                 when (result) {
                     is Result.Success -> _uiState.update { it.copy(isLoading = false) }
                     is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText(), isLoading = false) }
+                }
+            }
+        }
+    }
+
+    fun onShowAddCategoryDialog(show: Boolean) {
+        _uiState.update {
+            it.copy(
+                showAddCategoryDialog = show,
+                newCategoryName = "",
+                categoryError = null,
+                categorySuccessMessage = null
+            )
+        }
+    }
+
+    fun onNewCategoryNameChanged(name: String) {
+        _uiState.update {
+            it.copy(
+                newCategoryName = name,
+                categoryError = null
+            )
+        }
+    }
+
+    fun addCategory() {
+        val categoryName = _uiState.value.newCategoryName.trim()
+        if (categoryName.isBlank()) {
+            _uiState.update { it.copy(categoryError = UiText.DynamicString("Nazwa kategorii nie może być pusta")) }
+            return
+        }
+
+        val existingUserCategory = _uiState.value.categories.any { cat ->
+            cat.name.equals(categoryName, ignoreCase = true)
+        }
+        if (existingUserCategory) {
+            _uiState.update { it.copy(categoryError = UiText.DynamicString("Kategoria o tej nazwie już istnieje")) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAddingCategory = true, categoryError = null) }
+            when (val result = wordRepository.addCategory(categoryName)) {
+                is Result.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isAddingCategory = false,
+                            showAddCategoryDialog = false,
+                            newCategoryName = "",
+                            categorySuccessMessage = UiText.DynamicString("Kategoria '${result.data.name}' została pomyślnie dodana!")
+                        )
+                    }
+                }
+                is Result.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isAddingCategory = false,
+                            categoryError = result.error.asUiText()
+                        )
+                    }
                 }
             }
         }

@@ -11,20 +11,24 @@ Built-in Boolean
 """
 scalar Boolean
 
-enum Category {
-  LEARNED
+type Category {
+  id: ID!
 
-  NOT_LEARNED
+  name: String!
 
-  LEARN_LATER
-
-  LEARN_NOW
+  isDefault: Boolean!
 }
 
 type DeleteWordPayload {
   deleted: Boolean!
 
   wordId: ID!
+}
+
+type DeleteCategoryPayload {
+  deleted: Boolean!
+
+  categoryId: ID!
 }
 
 """
@@ -44,13 +48,13 @@ input InputWordData {
 
   forceDuplicate: Boolean!
 
-  category: Category!
+  categoryId: ID!
 }
 
 type Mutation {
   addWord(input: InputWordData!): AddWordResult!
 
-  testWord(wordId: ID!, translation: String, timeToAnswer: Float!): WordTestResultPayload!
+  testWord(wordId: ID!, translation: String!, timeToAnswer: Float!): WordTestResultPayload!
 
   setCategory(setCategoryInput: SetCategoryInput!): SetCategoryPayload!
 
@@ -59,10 +63,28 @@ type Mutation {
   deleteWord(wordId: ID!): DeleteWordPayload!
 
   scheduleNotification(input: ScheduleNotificationInput): ScheduleNotificationPayload
+
+  addCategory(input: AddCategoryInput!): Category!
+
+  updateCategory(input: UpdateCategoryInput!): Category!
+
+  deleteCategory(categoryId: ID!): DeleteCategoryPayload!
 }
 
 type Query {
   getUserWords: [WordData!]!
+
+  getUserCategories: [Category!]!
+}
+
+input AddCategoryInput {
+  name: String!
+}
+
+input UpdateCategoryInput {
+  categoryId: ID!
+
+  name: String!
 }
 
 input ScheduleNotificationInput {
@@ -78,7 +100,7 @@ type ScheduleNotificationPayload {
 input SetCategoryInput {
   wordId: ID!
 
-  category: Category!
+  categoryId: ID!
 }
 
 type SetCategoryPayload {
@@ -98,6 +120,8 @@ input UpdateWordInput {
   word: String!
 
   translation: String!
+
+  categoryId: ID!
 }
 
 type UpdateWordPayload {
@@ -124,6 +148,10 @@ type WordData {
   correctAnswersCount: Int!
 
   incorrectAnswersCount: Int!
+
+  averageTimeToAnswer: Float!
+
+  scheduledNotificationsCount: Int!
 }
 
 type WordTestResultPayload {
@@ -432,4 +460,3 @@ schema {
   query: Query
   mutation: Mutation
 }
-

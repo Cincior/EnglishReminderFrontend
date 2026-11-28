@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -29,8 +31,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import pl.cincior.englishreminder.core.presentation.components.AppTextField
+import pl.cincior.englishreminder.core.presentation.components.ErrorCard
+import pl.cincior.englishreminder.core.presentation.components.LoadingButton
 import pl.cincior.englishreminder.core.presentation.components.WordListItem
 
 @Composable
@@ -39,6 +47,8 @@ fun HomeRoute(
     onNavigateToWordDetails: (String) -> Unit,
     onNavigationToWordList: () -> Unit,
     onNavigationToAddWord: () -> Unit,
+    onNavigateToAttentionWords: () -> Unit,
+    onNavigateToCategoryList: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -52,6 +62,11 @@ fun HomeRoute(
         onNavigationToWordList = onNavigationToWordList,
         onRefresh = { viewModel.refreshWordsFromBackend() },
         onNavigationToAddWord = onNavigationToAddWord,
+        onNavigateToAttentionWords = onNavigateToAttentionWords,
+        onNavigateToCategoryList = onNavigateToCategoryList,
+        onShowAddCategoryDialog = viewModel::onShowAddCategoryDialog,
+        onNewCategoryNameChange = viewModel::onNewCategoryNameChanged,
+        onAddCategoryClick = viewModel::addCategory,
         uiState = uiState
     )
 }
@@ -63,6 +78,11 @@ fun HomeScreen(
     onNavigateToWordDetails: (String) -> Unit,
     onNavigationToWordList: () -> Unit,
     onNavigationToAddWord: () -> Unit,
+    onNavigateToAttentionWords: () -> Unit,
+    onNavigateToCategoryList: () -> Unit,
+    onShowAddCategoryDialog: (Boolean) -> Unit,
+    onNewCategoryNameChange: (String) -> Unit,
+    onAddCategoryClick: () -> Unit,
     onRefresh: () -> Unit,
     uiState: HomeUiState
 ) {
@@ -128,6 +148,29 @@ fun HomeScreen(
                     }
                 }
 
+                if (uiState.categorySuccessMessage != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp)
+                        ) {
+                            Text(
+                                text = uiState.categorySuccessMessage.asString(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
                 // Banner powitalny
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -154,63 +197,144 @@ fun HomeScreen(
                     }
                 }
 
-                // Szybkie akcje (Przycisk Przejdź do słówek i Dodaj słówko)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                // Szybkie akcje (4 kafelki w 2 rzędach)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Card(
-                        onClick = onNavigationToWordList,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(100.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    // Rząd 1
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(
+                        Card(
+                            onClick = onNavigationToWordList,
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Wyświetl słówka",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                .weight(1f)
+                                .height(100.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Wyświetl słówka",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+
+                        Card(
+                            onClick = { onNavigationToAddWord() },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(100.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Dodaj słówko",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
 
-                    Card(
-                        onClick = { onNavigationToAddWord() },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(100.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    // Rząd 2 (Wymagające uwagi & Kategorie)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(
+                        Card(
+                            onClick = onNavigateToAttentionWords,
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Dodaj słówko",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                .weight(1f)
+                                .height(100.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                             )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "Wymagające uwagi",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "${uiState.attentionWords.size} słówek",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+
+                        Card(
+                            onClick = onNavigateToCategoryList,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(100.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "Kategorie",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Zarządzaj",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
 
-                // Sekcja: Ostatnio dodane słówka
+                // Sekcja: Ostatnio dodane słówka (Ograniczone do 3)
                 Text(
                     text = "Ostatnio dodane słówka",
                     style = MaterialTheme.typography.titleLarge,
@@ -252,7 +376,7 @@ fun HomeScreen(
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        uiState.userWords.takeLast(5).reversed().forEach { word ->
+                        uiState.userWords.takeLast(3).reversed().forEach { word ->
                             WordListItem(
                                 wordId = word.id,
                                 word = word.word,
@@ -264,6 +388,43 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        // Dialog Dodawania Kategori
+        if (uiState.showAddCategoryDialog) {
+            AlertDialog(
+                onDismissRequest = { onShowAddCategoryDialog(false) },
+                title = {
+                    Text(text = "Dodaj nową kategorię", fontWeight = FontWeight.Bold)
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AppTextField(
+                            value = uiState.newCategoryName,
+                            onValueChange = onNewCategoryNameChange,
+                            label = "Nazwa kategorii"
+                        )
+
+                        if (uiState.categoryError != null) {
+                            ErrorCard(error = uiState.categoryError)
+                        }
+                    }
+                },
+                confirmButton = {
+                    LoadingButton(
+                        text = "Dodaj",
+                        onClick = onAddCategoryClick,
+                        isLoading = uiState.isAddingCategory
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = { onShowAddCategoryDialog(false) }) {
+                        Text("Anuluj")
+                    }
+                }
+            )
         }
     }
 }

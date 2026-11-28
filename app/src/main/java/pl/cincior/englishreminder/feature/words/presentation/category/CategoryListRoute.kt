@@ -1,0 +1,329 @@
+package pl.cincior.englishreminder.feature.words.presentation.category
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import pl.cincior.englishreminder.core.presentation.components.AppTextField
+import pl.cincior.englishreminder.core.presentation.components.ErrorCard
+import pl.cincior.englishreminder.core.presentation.components.LoadingButton
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
+
+@Composable
+fun CategoryListRoute(
+    onNavigateBack: () -> Unit,
+    viewModel: CategoryListViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    CategoryListScreen(
+        uiState = uiState,
+        onNavigateBack = onNavigateBack,
+        onRefresh = viewModel::refreshCategories,
+        onShowAddCategoryDialog = viewModel::onShowAddCategoryDialog,
+        onNewCategoryNameChange = viewModel::onNewCategoryNameChanged,
+        onAddCategoryClick = viewModel::addCategory,
+        onSelectCategoryForEdit = viewModel::onSelectCategoryForEdit,
+        onEditCategoryNameChange = viewModel::onEditCategoryNameChanged,
+        onUpdateCategoryClick = viewModel::updateCategory,
+        onDeleteCategoryClick = viewModel::deleteCategory
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CategoryListScreen(
+    uiState: CategoryListUiState,
+    onNavigateBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onShowAddCategoryDialog: (Boolean) -> Unit,
+    onNewCategoryNameChange: (String) -> Unit,
+    onAddCategoryClick: () -> Unit,
+    onSelectCategoryForEdit: (UserCategory?) -> Unit,
+    onEditCategoryNameChange: (String) -> Unit,
+    onUpdateCategoryClick: () -> Unit,
+    onDeleteCategoryClick: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Kategorie",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Text(
+                            text = "←",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                )
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { onShowAddCategoryDialog(true) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Text(
+                    text = "+",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
+        PullToRefreshBox(
+            isRefreshing = uiState.isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (uiState.error != null) {
+                    ErrorCard(error = uiState.error)
+                }
+
+                if (uiState.successMessage != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp)
+                        ) {
+                            Text(
+                                text = uiState.successMessage.asString(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                if (uiState.isLoading && uiState.categories.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else if (uiState.categories.isEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Brak dodanych kategorii. Kliknij '+', aby dodać pierwszą!",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
+                } else {
+                    uiState.categories.forEach { category ->
+                        Card(
+                            onClick = {
+                                if (!category.isDefault) {
+                                    onSelectCategoryForEdit(category)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !category.isDefault,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = category.displayName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (category.isDefault) {
+                                    Text(
+                                        text = "Domyślna",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Edytuj / Usuń ›",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Dialog Dodawania Katergorii
+        if (uiState.showAddCategoryDialog) {
+            AlertDialog(
+                onDismissRequest = { onShowAddCategoryDialog(false) },
+                title = {
+                    Text(text = "Dodaj nową kategorię", fontWeight = FontWeight.Bold)
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AppTextField(
+                            value = uiState.newCategoryName,
+                            onValueChange = onNewCategoryNameChange,
+                            label = "Nazwa kategorii"
+                        )
+
+                        if (uiState.addCategoryError != null) {
+                            ErrorCard(error = uiState.addCategoryError)
+                        }
+                    }
+                },
+                confirmButton = {
+                    LoadingButton(
+                        text = "Dodaj",
+                        onClick = onAddCategoryClick,
+                        isLoading = uiState.isAddingCategory
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = { onShowAddCategoryDialog(false) }) {
+                        Text("Anuluj")
+                    }
+                }
+            )
+        }
+
+        // Dialog Edycji/Usunięcia Katergorii
+        if (uiState.selectedCategoryForEdit != null) {
+            AlertDialog(
+                onDismissRequest = { onSelectCategoryForEdit(null) },
+                title = {
+                    Text(text = "Zarządzaj kategorią", fontWeight = FontWeight.Bold)
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AppTextField(
+                            value = uiState.editCategoryName,
+                            onValueChange = onEditCategoryNameChange,
+                            label = "Nazwa kategorii"
+                        )
+
+                        if (uiState.editCategoryError != null) {
+                            ErrorCard(error = uiState.editCategoryError)
+                        }
+                    }
+                },
+                confirmButton = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onDeleteCategoryClick,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            ),
+                            enabled = !uiState.isDeletingCategory && !uiState.isUpdatingCategory
+                        ) {
+                            if (uiState.isDeletingCategory) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.onError)
+                            } else {
+                                Text("Usuń")
+                            }
+                        }
+
+                        LoadingButton(
+                            text = "Zapisz",
+                            onClick = onUpdateCategoryClick,
+                            isLoading = uiState.isUpdatingCategory
+                        )
+                    }
+                },
+                dismissButton = {
+                    OutlinedButton(onClick = { onSelectCategoryForEdit(null) }) {
+                        Text("Anuluj")
+                    }
+                }
+            )
+        }
+    }
+}

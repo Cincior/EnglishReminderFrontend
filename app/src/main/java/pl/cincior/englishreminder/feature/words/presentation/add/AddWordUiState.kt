@@ -2,13 +2,14 @@ package pl.cincior.englishreminder.feature.words.presentation.add
 
 import pl.cincior.englishreminder.core.domain.model.DateTime
 import pl.cincior.englishreminder.core.presentation.UiText
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 
 data class AddWordUiState(
     val word: String = "",
     val translation: String = "",
     val forceDuplicate: Boolean = false,
-    val selectedCategory: WordCategory = WordCategory.LEARN_NOW,
+    val categories: List<UserCategory> = emptyList(),
+    val selectedCategory: UserCategory? = null,
     val scheduleNotification: Boolean = false,
     val isLoading: Boolean = false,
     val isWordAdded: Boolean = false,

@@ -13,12 +13,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cincior.englishreminder.core.domain.model.Result
-import pl.cincior.englishreminder.core.domain.model.error.WordError
 import pl.cincior.englishreminder.core.domain.service.TextToSpeechService
 import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
 import pl.cincior.englishreminder.feature.words.domain.model.UserWord
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
+import pl.cincior.englishreminder.feature.words.domain.usecase.SubmitTestAnswerUseCase
 import javax.inject.Inject
 import kotlin.math.ceil
 
@@ -26,6 +26,7 @@ import kotlin.math.ceil
 class WordTestViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val wordRepository: WordRepository,
+    private val submitTestAnswerUseCase: SubmitTestAnswerUseCase,
     private val textToSpeechService: TextToSpeechService
 ) : ViewModel() {
     private val wordId = savedStateHandle.get<String>("wordId")?.takeIf(String::isNotBlank)
@@ -69,6 +70,7 @@ class WordTestViewModel @Inject constructor(
                         hasLoadedWords = true
                         val selectedWords = if (isAttentionTest) {
                             result.data
+                                .filter { word -> word.memorizeChance < 90f }
                                 .sortedWith(compareBy<UserWord> { word -> word.memorizeChance >= 0f }.thenBy { word -> word.memorizeChance })
                                 .take(10)
                         } else if (wordId != null) {
@@ -143,33 +145,23 @@ class WordTestViewModel @Inject constructor(
 
         viewModelScope.launch {
             when (
-                val result = wordRepository.testWord(
+                val result = submitTestAnswerUseCase(
                     wordId = currentWord.id,
                     translation = state.answer,
                     timeToAnswer = elapsedSeconds
                 )
             ) {
                 is Result.Success -> {
-                    val refreshError = if (state.isLastWord) {
-                        when (val refreshResult = wordRepository.fetchUserWords()) {
-                            is Result.Success -> null
-                            is Result.Error -> refreshResult.error.asUiText()
-                        }
-                    } else {
-                        null
-                    }
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
                             result = result.data,
-                            error = refreshError
+                            error = null
                         )
                     }
                 }
                 is Result.Error -> {
-                    if (isTimeout &&
-                        result.error == WordError.Data.INVALID_WORD_DATA
-                    ) {
+                    if (isTimeout) {
                         _uiState.update {
                             it.copy(
                                 isSubmitting = false,
@@ -193,7 +185,8 @@ class WordTestViewModel @Inject constructor(
 
     fun moveToNextWord() {
         val state = _uiState.value
-        if (state.result == null || state.currentIndex >= state.words.lastIndex) return
+        val hasAnswerResult = state.result != null || state.isTimedOut
+        if (!hasAnswerResult || state.currentIndex >= state.words.lastIndex) return
 
         _uiState.update {
             it.copy(

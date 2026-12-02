@@ -13,11 +13,13 @@ import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
+import pl.cincior.englishreminder.feature.words.domain.usecase.RefreshWordsUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class CategoryListViewModel @Inject constructor(
-    private val wordRepository: WordRepository
+    private val wordRepository: WordRepository,
+    private val refreshWordsUseCase: RefreshWordsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CategoryListUiState())
@@ -151,11 +153,16 @@ class CategoryListViewModel @Inject constructor(
             _uiState.update { it.copy(isDeletingCategory = true, editCategoryError = null) }
             when (val result = wordRepository.deleteCategory(category.id)) {
                 is Result.Success -> {
+                    val refreshError = when (val refreshResult = refreshWordsUseCase()) {
+                        is Result.Success -> null
+                        is Result.Error -> refreshResult.error.asUiText()
+                    }
                     _uiState.update {
                         it.copy(
                             isDeletingCategory = false,
                             selectedCategoryForEdit = null,
-                            successMessage = UiText.DynamicString("Kategoria została usunięta")
+                            successMessage = UiText.DynamicString("Kategoria została usunięta"),
+                            error = refreshError
                         )
                     }
                 }

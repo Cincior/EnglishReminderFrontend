@@ -47,6 +47,12 @@ interface WordDAO {
     )
     suspend fun incrementScheduledNotificationsCount(wordId: String)
 
+    @Query("UPDATE words SET correctAnswersCount = correctAnswersCount + 1 WHERE id = :wordId")
+    suspend fun incrementCorrectAnswersCount(wordId: String)
+
+    @Query("UPDATE words SET incorrectAnswersCount = incorrectAnswersCount + 1 WHERE id = :wordId")
+    suspend fun incrementIncorrectAnswersCount(wordId: String)
+
     @Query("DELETE FROM words WHERE id = :wordId")
     suspend fun deleteWordById(wordId: String)
 }

@@ -12,14 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,9 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import pl.cincior.englishreminder.core.presentation.components.AppDropdownMenu
+import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.WordListItem
 import pl.cincior.englishreminder.feature.words.domain.model.UserWord
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
@@ -70,9 +68,7 @@ fun WordListRoute(
         onCategoryTestClick = onNavigateToCategoryTest,
         onBackClick = onBackClick,
         onRefresh = { viewModel.refreshWordsFromBackend() },
-        onCategoryChange = { category -> viewModel.onCategoryChange(category) },
-        onCategoryDismiss = { viewModel.onCategoryDismiss() },
-        onCategoryExpand = { viewModel.onCategoryExpand() }
+        onCategoryChange = { category -> viewModel.onCategoryChange(category) }
     )
 }
 
@@ -84,13 +80,10 @@ fun WordListScreen(
     onCategoryTestClick: (UserCategory) -> Unit,
     onBackClick: () -> Unit,
     onRefresh: () -> Unit,
-    onCategoryChange: (UserCategory?) -> Unit,
-    onCategoryDismiss: () -> Unit,
-    onCategoryExpand: () -> Unit
+    onCategoryChange: (UserCategory?) -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var chanceSortOrder by rememberSaveable { mutableStateOf(MemorizeChanceSort.NONE) }
-    var isSortMenuExpanded by remember { mutableStateOf(false) }
 
     val filteredWords = remember(uiState.wordList, searchQuery, uiState.category) {
         var currentWords = uiState.wordList
@@ -171,7 +164,7 @@ fun WordListScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     placeholder = { Text("Szukaj słówka...") },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
@@ -187,87 +180,52 @@ fun WordListScreen(
                         .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        FilledTonalButton(
-                            onClick = onCategoryExpand,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = uiState.category?.displayName ?: "Kategoria",
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = uiState.isCategoryExpanded,
-                            onDismissRequest = { onCategoryDismiss() }
-                        ) {
-                            for (category in uiState.categories) {
-                                DropdownMenuItem(
-                                    text = { Text(category.displayName) },
-                                    onClick = { onCategoryChange(category) }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text("Wyczyść filtr") },
-                                onClick = { onCategoryChange(null) }
-                            )
-                        }
-                    }
+                    AppDropdownMenu(
+                        options = uiState.categories,
+                        selectedOption = uiState.category,
+                        onOptionSelected = onCategoryChange,
+                        optionLabel = { it.displayName },
+                        label = "Kategoria",
+                        placeholder = "Wszystkie",
+                        clearOptionLabel = "Wszystkie kategorie",
+                        modifier = Modifier.weight(1f),
+                        groupLabel = { it.groupName }
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Box(modifier = Modifier.weight(1f)) {
-                        FilledTonalButton(
-                            onClick = { isSortMenuExpanded = true },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = when (chanceSortOrder) {
-                                    MemorizeChanceSort.NONE -> "Szansa"
-                                    MemorizeChanceSort.ASCENDING -> "Szansa ↑"
-                                    MemorizeChanceSort.DESCENDING -> "Szansa ↓"
-                                },
-                                maxLines = 1
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = isSortMenuExpanded,
-                            onDismissRequest = { isSortMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Szansa rosnąco") },
-                                onClick = {
-                                    chanceSortOrder = MemorizeChanceSort.ASCENDING
-                                    isSortMenuExpanded = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Szansa malejąco") },
-                                onClick = {
-                                    chanceSortOrder = MemorizeChanceSort.DESCENDING
-                                    isSortMenuExpanded = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Domyślna kolejność") },
-                                onClick = {
-                                    chanceSortOrder = MemorizeChanceSort.NONE
-                                    isSortMenuExpanded = false
-                                }
-                            )
-                        }
-                    }
-                    Text(
-                        text = "${visibleWords.size} z ${uiState.wordList.size}",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(start = 8.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    AppDropdownMenu(
+                        options = listOf(
+                            MemorizeChanceSort.ASCENDING,
+                            MemorizeChanceSort.DESCENDING
+                        ),
+                        selectedOption = chanceSortOrder.takeUnless {
+                            it == MemorizeChanceSort.NONE
+                        },
+                        onOptionSelected = { chanceSortOrder = it ?: MemorizeChanceSort.NONE },
+                        optionLabel = {
+                            when (it) {
+                                MemorizeChanceSort.NONE -> "Domyślna kolejność"
+                                MemorizeChanceSort.ASCENDING -> "Rosnąco"
+                                MemorizeChanceSort.DESCENDING -> "Malejąco"
+                            }
+                        },
+                        label = "Szansa",
+                        placeholder = "Domyślna",
+                        clearOptionLabel = "Domyślna kolejność",
+                        modifier = Modifier.weight(1f)
                     )
                 }
+                Text(
+                    text = "${visibleWords.size} z ${uiState.wordList.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End
+                )
 
                 uiState.category?.let { category ->
-                    val categoryWordCount = uiState.wordList.count { it.category == category }
+                    val categoryWordCount = uiState.wordList.count { it.category.id == category.id }
                     Button(
                         onClick = { onCategoryTestClick(category) },
                         modifier = Modifier
@@ -280,31 +238,10 @@ fun WordListScreen(
                 }
 
                 if (uiState.error != null) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = uiState.error.asString(),
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(onClick = onRefresh) {
-                                Text("Spróbuj ponownie")
-                            }
-                        }
-                    }
+                    ErrorCard(
+                        error = uiState.error,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 }
 
                 if (filteredWords.isEmpty() && !uiState.isLoading) {
@@ -315,15 +252,28 @@ fun WordListScreen(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = when {
-                                searchQuery.isNotBlank() -> "Nie znaleziono słówek pasujących do wyszukiwania"
-                                uiState.category != null -> "Brak słówek w tej kategorii"
-                                else -> "Twoja lista jest jeszcze pusta"
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-                        )
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        ) {
+                            Text(
+                                text = when {
+                                    searchQuery.isNotBlank() -> "Nie znaleziono słówek pasujących do wyszukiwania"
+                                    uiState.category != null -> "Brak słówek w tej kategorii"
+                                    else -> "Twoja lista jest jeszcze pusta"
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -342,6 +292,7 @@ fun WordListScreen(
                                 word = word.word,
                                 translation = word.translation,
                                 memorizeChance = word.memorizeChance,
+                                category = word.category,
                                 onNavigateToWordDetails = onWordClick
                             )
                         }

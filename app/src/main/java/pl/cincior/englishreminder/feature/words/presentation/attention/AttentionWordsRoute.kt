@@ -107,11 +107,12 @@ fun AttentionWordsScreen(
                 // Banner informacyjny z przyciskiem testu
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -123,9 +124,9 @@ fun AttentionWordsScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Oto lista maksymalnie 10 słówek, które wymagają powtórzenia (posiadają najniższą szansę zapamiętania).",
+                            text = "Oto lista słówek, które wymagają powtórzenia, według obliczonej przez nas szansy. Słówka z kategori \"Nauczone\" nie pojawią się na tej liście",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
                         )
 
                         Button(
@@ -157,7 +158,7 @@ fun AttentionWordsScreen(
                 } else if (uiState.words.isEmpty()) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant
                         )
@@ -185,6 +186,7 @@ fun AttentionWordsScreen(
                                 word = word.word,
                                 translation = word.translation,
                                 memorizeChance = word.memorizeChance,
+                                category = word.category,
                                 onNavigateToWordDetails = onNavigateToWordDetails
                             )
                         }

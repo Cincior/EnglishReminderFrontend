@@ -14,11 +14,14 @@ import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
+import pl.cincior.englishreminder.feature.words.domain.usecase.AddWordParams
+import pl.cincior.englishreminder.feature.words.domain.usecase.AddWordUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class AddWordViewModel @Inject constructor(
-    private val wordRepository: WordRepository
+    private val wordRepository: WordRepository,
+    private val addWordUseCase: AddWordUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AddWordUiState())
     val uiState: StateFlow<AddWordUiState> = _uiState.asStateFlow()
@@ -28,9 +31,12 @@ class AddWordViewModel @Inject constructor(
             wordRepository.getUserCategories().collect { result ->
                 when (result) {
                     is Result.Success -> _uiState.update { state ->
+                        val defaultCategory = result.data.firstOrNull { cat ->
+                            cat.name.trim().uppercase().replace(' ', '_').replace('-', '_') == "NOT_LEARNED" || cat.displayName == "Nienauczone"
+                        } ?: result.data.firstOrNull()
                         val selectedCategory = state.selectedCategory
                             ?.let { selected -> result.data.firstOrNull { it.id == selected.id } }
-                            ?: result.data.firstOrNull()
+                            ?: defaultCategory
                         state.copy(categories = result.data, selectedCategory = selectedCategory)
                     }
                     is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText()) }
@@ -93,53 +99,30 @@ class AddWordViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
 
-            val addResult = wordRepository.addWord(
-                word = currentState.word.trim(),
-                translation = currentState.translation.trim(),
-                forceDuplicate = currentState.forceDuplicate,
-                categoryId = selectedCategory.id
+            val addResult = addWordUseCase(
+                AddWordParams(
+                    word = currentState.word.trim(),
+                    translation = currentState.translation.trim(),
+                    forceDuplicate = currentState.forceDuplicate,
+                    categoryId = selectedCategory.id,
+                    scheduleNotification = currentState.scheduleNotification,
+                    scheduleTimeIso = if (currentState.scheduleNotification) currentState.scheduleDateTime.toISOString() else null
+                )
             )
 
             when (addResult) {
                 is Result.Success -> {
                     val wordData = addResult.data
-                    if (wordData.created && wordData.wordId != null) {
-
-                        if (currentState.scheduleNotification) {
-                            when (
-                                val notificationResult = wordRepository.scheduleNotification(
-                                    wordId = wordData.wordId,
-                                    scheduleTime = currentState.scheduleDateTime.toISOString())
-                            ) {
-                                is Result.Success -> {
-                                    wordRepository.fetchUserWords()
-                                    _uiState.update { it.copy(
-                                        isLoading = false,
-                                        error = null,
-                                        isNotificationCreated = true,
-                                        isWordAdded = true)
-                                    }
-                                }
-                                is Result.Error -> {
-                                    _uiState.update { it.copy(
-                                        isLoading = false,
-                                        error = notificationResult.error.asUiText(),
-                                        isWordAdded = true,
-                                        isNotificationCreated = false) }
-                                }
-                            }
-                        } else {
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    error = null,
-                                    isWordAdded = true,
-                                    isNotificationCreated = true
-                                )
-                            }
+                    if (wordData.created) {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                error = null,
+                                isWordAdded = true,
+                                isNotificationCreated = true
+                            )
                         }
-                        wordRepository.fetchUserWords()
-                    } else if (!wordData.created && wordData.existingWordId != null) {
+                    } else if (wordData.existingWordId != null) {
                         _uiState.update {
                             it.copy(
                                 isLoading = false,

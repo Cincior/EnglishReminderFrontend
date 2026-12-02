@@ -7,7 +7,7 @@ import pl.cincior.englishreminder.feature.words.data.local.dao.WordDAO
 import pl.cincior.englishreminder.feature.words.data.local.entity.CategoryEntity
 import pl.cincior.englishreminder.feature.words.data.local.entity.WordEntity
 
-@Database(entities = [WordEntity::class, CategoryEntity::class], version = 7, exportSchema = false)
+@Database(entities = [WordEntity::class, CategoryEntity::class], version = 8, exportSchema = false)
 abstract class WordDatabase : RoomDatabase() {
     abstract fun wordDao(): WordDAO
     abstract fun categoryDao(): CategoryDAO

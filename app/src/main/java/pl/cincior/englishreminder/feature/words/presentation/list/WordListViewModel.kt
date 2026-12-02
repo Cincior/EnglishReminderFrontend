@@ -11,11 +11,13 @@ import pl.cincior.englishreminder.core.domain.model.Result
 import pl.cincior.englishreminder.core.presentation.asUiText
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
+import pl.cincior.englishreminder.feature.words.domain.usecase.RefreshWordsUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class WordListViewModel @Inject constructor(
-    private val wordRepository: WordRepository
+    private val wordRepository: WordRepository,
+    private val refreshWordsUseCase: RefreshWordsUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(WordListUiState())
     val uiState: StateFlow<WordListUiState> = _uiState
@@ -49,14 +51,9 @@ class WordListViewModel @Inject constructor(
     fun refreshWordsFromBackend() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            val wordsResult = wordRepository.fetchUserWords()
-            val categoriesResult = wordRepository.fetchUserCategories()
-            when (wordsResult) {
+            when (val result = refreshWordsUseCase()) {
                 is Result.Success -> _uiState.update { it.copy(isLoading = false) }
-                is Result.Error -> _uiState.update { it.copy(error = wordsResult.error.asUiText(), isLoading = false) }
-            }
-            if (categoriesResult is Result.Error && wordsResult is Result.Success) {
-                _uiState.update { it.copy(error = categoriesResult.error.asUiText()) }
+                is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText(), isLoading = false) }
             }
         }
     }

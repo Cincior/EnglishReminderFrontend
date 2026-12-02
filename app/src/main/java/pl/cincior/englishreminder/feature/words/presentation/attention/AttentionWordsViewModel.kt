@@ -12,11 +12,13 @@ import pl.cincior.englishreminder.core.domain.model.Result
 import pl.cincior.englishreminder.core.presentation.asUiText
 import pl.cincior.englishreminder.feature.words.domain.model.UserWord
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
+import pl.cincior.englishreminder.feature.words.domain.usecase.RefreshWordsUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class AttentionWordsViewModel @Inject constructor(
-    private val wordRepository: WordRepository
+    private val wordRepository: WordRepository,
+    private val refreshWordsUseCase: RefreshWordsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AttentionWordsUiState())
@@ -33,6 +35,7 @@ class AttentionWordsViewModel @Inject constructor(
                 when (result) {
                     is Result.Success -> {
                         val attentionWords = result.data
+                            .filter { word -> word.memorizeChance < 90f && !word.category.isLearned }
                             .sortedWith(compareBy<UserWord> { word -> word.memorizeChance >= 0f }.thenBy { word -> word.memorizeChance })
                             .take(10)
                         _uiState.update {
@@ -60,7 +63,7 @@ class AttentionWordsViewModel @Inject constructor(
     fun refreshWords() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = wordRepository.fetchUserWords()) {
+            when (val result = refreshWordsUseCase()) {
                 is Result.Success -> _uiState.update { it.copy(isLoading = false) }
                 is Result.Error -> _uiState.update { it.copy(isLoading = false, error = result.error.asUiText()) }
             }

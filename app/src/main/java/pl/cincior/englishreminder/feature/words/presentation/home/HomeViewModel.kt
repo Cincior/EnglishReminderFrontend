@@ -17,12 +17,14 @@ import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
 import pl.cincior.englishreminder.feature.words.domain.model.UserWord
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
+import pl.cincior.englishreminder.feature.words.domain.usecase.RefreshWordsUseCase
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val wordRepository: WordRepository,
+    private val refreshWordsUseCase: RefreshWordsUseCase,
     private val tokenClaimsService: TokenClaimsService,
     private val tokenStorage: TokenStorage
 ) : ViewModel() {
@@ -43,6 +45,7 @@ class HomeViewModel @Inject constructor(
                     is Result.Success -> {
                         val sortedWords = userWords.data
                         val attentionWords = sortedWords
+                            .filter { word -> word.memorizeChance < 90f }
                             .sortedWith(compareBy<UserWord> { word -> word.memorizeChance >= 0f }.thenBy { word -> word.memorizeChance })
                             .take(10)
                         _uiState.update { it.copy(userWords = sortedWords, attentionWords = attentionWords, error = null) }
@@ -67,9 +70,8 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             val result = withTimeoutOrNull(10_000L.milliseconds) {
-                wordRepository.fetchUserWords()
+                refreshWordsUseCase()
             }
-            wordRepository.fetchUserCategories()
 
             if (result == null) {
                 _uiState.update {

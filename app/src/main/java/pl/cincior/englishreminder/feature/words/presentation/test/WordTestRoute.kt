@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +20,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -80,6 +81,7 @@ fun WordTestScreen(
     onPronounce: () -> Unit
 ) {
     val currentWord = uiState.currentWord
+    val locale = LocalConfiguration.current.locales[0]
     val hasAnswerResult = uiState.result != null || uiState.isTimedOut
     val canAnswer = currentWord != null && !hasAnswerResult
     val buttonText = when {
@@ -165,10 +167,19 @@ fun WordTestScreen(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    LinearProgressIndicator(
+                        progress = {
+                            ((uiState.currentIndex + 1).toFloat() / uiState.words.size)
+                                .coerceIn(0f, 1f)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant
                         )
@@ -204,7 +215,7 @@ fun WordTestScreen(
                         label = { Text("Wpisz tłumaczenie") },
                         enabled = canAnswer && !uiState.isSubmitting,
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.medium,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { onCheckAnswer() })
                     )
@@ -216,12 +227,17 @@ fun WordTestScreen(
                         val correct = uiState.result?.isCorrect == true
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(
                                 containerColor = if (correct) {
-                                    MaterialTheme.colorScheme.primaryContainer
+                                    MaterialTheme.colorScheme.secondaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.errorContainer
+                                },
+                                contentColor = if (correct) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onErrorContainer
                                 }
                             )
                         ) {
@@ -230,7 +246,7 @@ fun WordTestScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = if (correct) "Dobrze!" else "Niestety, źle.",
+                                    text = if (correct) "Dobrze!" else if (uiState.isTimedOut) "Czas minął!" else "Niestety, źle.",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -238,7 +254,7 @@ fun WordTestScreen(
                                 uiState.submittedTimeSeconds?.let { seconds ->
                                     Text(
                                         "Czas odpowiedzi: ${
-                                            String.format(Locale.getDefault(), "%.1f", seconds)
+                                            String.format(locale, "%.1f", seconds)
                                         } s"
                                     )
                                 }
@@ -258,6 +274,7 @@ fun WordTestScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
                         enabled = !uiState.isSubmitting
                     ) {
                         if (uiState.isSubmitting) {

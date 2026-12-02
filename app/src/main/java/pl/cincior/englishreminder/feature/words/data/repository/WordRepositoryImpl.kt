@@ -304,6 +304,12 @@ class WordRepositoryImpl @Inject constructor(
 
         val payload = response.data?.testWord ?: return Result.Error(WordError.Data.UNKNOWN_ERROR)
 
+        if (payload.isCorrect) {
+            wordDAO.incrementCorrectAnswersCount(wordId)
+        } else {
+            wordDAO.incrementIncorrectAnswersCount(wordId)
+        }
+
         return Result.Success(
             TestWordResult(
                 id = payload.wordId,

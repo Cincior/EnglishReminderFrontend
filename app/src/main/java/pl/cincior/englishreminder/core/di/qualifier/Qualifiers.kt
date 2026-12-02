@@ -13,3 +13,7 @@ annotation class WordApolloClient
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class IdentityAuthorizedApolloClient
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ApplicationScope

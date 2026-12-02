@@ -22,4 +22,17 @@ data class UserCategory(
             "HOME" -> "Dom"
             else -> name
         }
+
+    val isLearned: Boolean
+        get() = name.trim().uppercase().replace(' ', '_').replace('-', '_') == "LEARNED" || displayName == "Nauczone"
+
+    val groupName: String
+        get() = if (isDefault) {
+            when (name.trim().uppercase().replace(' ', '_').replace('-', '_')) {
+                "LEARN_NOW", "LEARN_LATER", "LEARNED", "NOT_LEARNED" -> "Status"
+                else -> "Tematyka"
+            }
+        } else {
+            "Twoje kategorie"
+        }
 }

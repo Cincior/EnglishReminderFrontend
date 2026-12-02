@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,6 +29,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +40,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import pl.cincior.englishreminder.core.presentation.components.AppTextField
 import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.LoadingButton
+import pl.cincior.englishreminder.core.presentation.components.SuccessCard
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 
 @Composable
@@ -61,6 +64,47 @@ fun CategoryListRoute(
     )
 }
 
+@Composable
+private fun CategoryCard(
+    category: UserCategory,
+    onSelectCategoryForEdit: (UserCategory?) -> Unit
+) {
+    Card(
+        onClick = { if (!category.isDefault) onSelectCategoryForEdit(category) },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !category.isDefault,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = category.displayName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = if (category.isDefault) "Domyślna" else "Edytuj / Usuń ›",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (category.isDefault) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryListScreen(
@@ -75,6 +119,10 @@ fun CategoryListScreen(
     onUpdateCategoryClick: () -> Unit,
     onDeleteCategoryClick: () -> Unit
 ) {
+    var showDefaultCategories by rememberSaveable { mutableStateOf(false) }
+    val userCategories = uiState.categories.filterNot { it.isDefault }
+    val defaultCategories = uiState.categories.filter { it.isDefault }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -133,26 +181,7 @@ fun CategoryListScreen(
                 }
 
                 if (uiState.successMessage != null) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp)
-                        ) {
-                            Text(
-                                text = uiState.successMessage.asString(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
+                    SuccessCard(message = uiState.successMessage)
                 }
 
                 if (uiState.isLoading && uiState.categories.isEmpty()) {
@@ -164,68 +193,62 @@ fun CategoryListScreen(
                     ) {
                         CircularProgressIndicator()
                     }
-                } else if (uiState.categories.isEmpty()) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
+                } else {
+                    if (userCategories.isEmpty()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         ) {
                             Text(
-                                text = "Brak dodanych kategorii. Kliknij '+', aby dodać pierwszą!",
+                                text = "Nie masz jeszcze własnych kategorii. Dodaj pierwszą przyciskiem +.",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                } else {
-                    uiState.categories.forEach { category ->
-                        Card(
-                            onClick = {
-                                if (!category.isDefault) {
-                                    onSelectCategoryForEdit(category)
-                                }
-                            },
+
+                    if (userCategories.isNotEmpty()) {
+                        Text(
+                            text = "Twoje kategorie",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        userCategories.forEach { category ->
+                            CategoryCard(category, onSelectCategoryForEdit)
+                        }
+                    }
+
+                    if (defaultCategories.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { showDefaultCategories = !showDefaultCategories },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !category.isDefault,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            shape = MaterialTheme.shapes.medium
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = category.displayName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                if (category.isDefault) {
-                                    Text(
-                                        text = "Domyślna",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                    )
+                            Text(
+                                if (showDefaultCategories) {
+                                    "Ukryj kategorie domyślne"
                                 } else {
-                                    Text(
-                                        text = "Edytuj / Usuń ›",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    "Pokaż kategorie domyślne (${defaultCategories.size})"
                                 }
+                            )
+                        }
+
+                        if (showDefaultCategories) {
+                            Text(
+                                text = "Kategorie domyślne",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            defaultCategories.forEach { category ->
+                                CategoryCard(category, onSelectCategoryForEdit)
                             }
                         }
                     }

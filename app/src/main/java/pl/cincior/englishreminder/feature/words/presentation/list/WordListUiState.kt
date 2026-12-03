@@ -8,6 +8,7 @@ data class WordListUiState(
     val wordList: List<UserWord> = emptyList(),
     val categories: List<UserCategory> = emptyList(),
     val isLoading: Boolean = false,
+    val isRefreshTriggered: Boolean = false,
     val error: UiText? = null,
 
     val isCategoryExpanded: Boolean = false,

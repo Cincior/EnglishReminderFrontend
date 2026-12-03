@@ -33,18 +33,22 @@ class AddWordUseCase @Inject constructor(
         if (addResult is Result.Success) {
             val wordData = addResult.data
             if (wordData.created) {
+                var notificationFailed = false
                 if (wordData.wordId != null && params.scheduleNotification && params.scheduleTimeIso != null) {
                     val notificationResult = wordRepository.scheduleNotification(
                         wordId = wordData.wordId,
                         scheduleTime = params.scheduleTimeIso
                     )
                     if (notificationResult is Result.Error) {
-                        return Result.Error(notificationResult.error)
+                        notificationFailed = true
                     }
                 }
                 externalScope.launch {
                     wordRepository.fetchUserWords()
                 }
+                return Result.Success(
+                    wordData.copy(notificationFailed = notificationFailed)
+                )
             }
         }
         return addResult

@@ -3,6 +3,8 @@ package pl.cincior.englishreminder.feature.words.presentation.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -21,6 +23,7 @@ class WordListViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(WordListUiState())
     val uiState: StateFlow<WordListUiState> = _uiState
+    private var refreshJob: Job? = null
 
     init {
         subscribeUserWords()
@@ -48,12 +51,25 @@ class WordListViewModel @Inject constructor(
         }
     }
 
-    fun refreshWordsFromBackend() {
-        viewModelScope.launch {
+    fun refreshWordsFromBackend(isRefreshTriggered: Boolean = false) {
+        if (isRefreshTriggered) {
+            _uiState.update { it.copy(isRefreshTriggered = true) }
+        }
+        if (refreshJob?.isActive == true) return
+
+        refreshJob = viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = refreshWordsUseCase()) {
-                is Result.Success -> _uiState.update { it.copy(isLoading = false) }
-                is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText(), isLoading = false) }
+            try {
+                when (val result = refreshWordsUseCase()) {
+                    is Result.Success -> Unit
+                    is Result.Error -> _uiState.update {
+                        it.copy(error = result.error.asUiText())
+                    }
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(isLoading = false, isRefreshTriggered = false)
+                }
             }
         }
     }

@@ -37,7 +37,7 @@ class AttentionWordsViewModel @Inject constructor(
                         val attentionWords = result.data
                             .filter { word -> word.memorizeChance < 90f && !word.category.isLearned }
                             .sortedWith(compareBy<UserWord> { word -> word.memorizeChance >= 0f }.thenBy { word -> word.memorizeChance })
-                            .take(10)
+                            .take(5)
                         _uiState.update {
                             it.copy(
                                 words = attentionWords,

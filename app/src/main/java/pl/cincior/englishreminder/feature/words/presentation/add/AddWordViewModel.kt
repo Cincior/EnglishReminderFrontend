@@ -114,13 +114,24 @@ class AddWordViewModel @Inject constructor(
                 is Result.Success -> {
                     val wordData = addResult.data
                     if (wordData.created) {
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                error = null,
-                                isWordAdded = true,
-                                isNotificationCreated = true
-                            )
+                        if (wordData.notificationFailed) {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isWordAdded = true,
+                                    isNotificationCreated = false,
+                                    error = UiText.DynamicString("Słówko zostało pomyślnie dodane, ale nie udało się zaplanować powiadomienia.")
+                                )
+                            }
+                        } else {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    error = null,
+                                    isWordAdded = true,
+                                    isNotificationCreated = true
+                                )
+                            }
                         }
                     } else if (wordData.existingWordId != null) {
                         _uiState.update {

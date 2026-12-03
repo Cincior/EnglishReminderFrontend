@@ -124,7 +124,7 @@ fun AttentionWordsScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Oto lista słówek, które wymagają powtórzenia, według obliczonej przez nas szansy. Słówka z kategori \"Nauczone\" nie pojawią się na tej liście",
+                            text = "Oto lista słówek, które wymagają powtórzenia, według obliczonej przez nas szansy. Słówka z kategorią \"Nauczone\" nie pojawią się na tej liście",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
                         )

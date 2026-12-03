@@ -2,8 +2,10 @@ package pl.cincior.englishreminder.feature.words.data.repository
 
 import android.util.Log
 import com.apollographql.apollo.ApolloClient
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import pl.cincior.englishreminder.core.data.network.errorCode
 import pl.cincior.englishreminder.core.di.qualifier.WordApolloClient
@@ -66,6 +68,7 @@ class WordRepositoryImpl @Inject constructor(
             .catch {
                 emit(Result.Error(WordError.Data.LOCAL_STORAGE_ERROR))
             }
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun fetchUserWords(): Result<Unit, WordError> {

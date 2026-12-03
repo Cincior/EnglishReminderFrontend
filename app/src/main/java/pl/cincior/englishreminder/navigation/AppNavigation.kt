@@ -1,5 +1,6 @@
 package pl.cincior.englishreminder.navigation
 
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -49,7 +50,9 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController()
 ) {
     NavHost(
-        modifier = Modifier.statusBarsPadding(),
+        modifier = Modifier
+            .statusBarsPadding()
+            .imePadding(),
         navController = navController,
         startDestination = Screen.Splash
     ) {

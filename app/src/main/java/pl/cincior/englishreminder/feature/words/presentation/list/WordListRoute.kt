@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import pl.cincior.englishreminder.core.presentation.components.AppDropdownMenu
 import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.WordListItem
@@ -67,7 +69,9 @@ fun WordListRoute(
         onWordClick = onNavigateToWordDetails,
         onCategoryTestClick = onNavigateToCategoryTest,
         onBackClick = onBackClick,
-        onRefresh = { viewModel.refreshWordsFromBackend() },
+        onRefresh = {
+            viewModel.refreshWordsFromBackend(isRefreshTriggered = true)
+        },
         onCategoryChange = { category -> viewModel.onCategoryChange(category) }
     )
 }
@@ -84,34 +88,40 @@ fun WordListScreen(
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var chanceSortOrder by rememberSaveable { mutableStateOf(MemorizeChanceSort.NONE) }
+    var visibleWords by remember { mutableStateOf(uiState.wordList) }
+    var isFiltering by remember { mutableStateOf(false) }
 
-    val filteredWords = remember(uiState.wordList, searchQuery, uiState.category) {
-        var currentWords = uiState.wordList
+    LaunchedEffect(uiState.wordList, searchQuery, uiState.category, chanceSortOrder) {
+        isFiltering = true
+        visibleWords = withContext(Dispatchers.Default) {
+            var currentWords = uiState.wordList
 
-        if (uiState.category != null) {
-            currentWords = currentWords.filter { word -> word.category.id == uiState.category.id }
-        }
+            if (uiState.category != null) {
+                currentWords = currentWords.filter { word ->
+                    word.category.id == uiState.category.id
+                }
+            }
 
-        if (searchQuery.isNotBlank()) {
-            currentWords = currentWords.filter { word ->
-                word.word.contains(searchQuery, ignoreCase = true) ||
-                        word.translation.contains(searchQuery, ignoreCase = true)
+            if (searchQuery.isNotBlank()) {
+                currentWords = currentWords.filter { word ->
+                    word.word.contains(searchQuery, ignoreCase = true) ||
+                            word.translation.contains(searchQuery, ignoreCase = true)
+                }
+            }
+
+            when (chanceSortOrder) {
+                MemorizeChanceSort.NONE -> currentWords
+                MemorizeChanceSort.ASCENDING -> currentWords.sortedWith(
+                    compareBy<UserWord> { it.memorizeChance < 0f }
+                        .thenBy { it.memorizeChance }
+                )
+                MemorizeChanceSort.DESCENDING -> currentWords.sortedWith(
+                    compareBy<UserWord> { it.memorizeChance < 0f }
+                        .thenByDescending { it.memorizeChance }
+                )
             }
         }
-        currentWords
-    }
-    val visibleWords = remember(filteredWords, chanceSortOrder) {
-        when (chanceSortOrder) {
-            MemorizeChanceSort.NONE -> filteredWords
-            MemorizeChanceSort.ASCENDING -> filteredWords.sortedWith(
-                compareBy<UserWord> { it.memorizeChance < 0f }
-                    .thenBy { it.memorizeChance }
-            )
-            MemorizeChanceSort.DESCENDING -> filteredWords.sortedWith(
-                compareBy<UserWord> { it.memorizeChance < 0f }
-                    .thenByDescending { it.memorizeChance }
-            )
-        }
+        isFiltering = false
     }
 
     Scaffold(
@@ -147,7 +157,7 @@ fun WordListScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         PullToRefreshBox(
-            isRefreshing = uiState.isLoading,
+            isRefreshing = uiState.isRefreshTriggered,
             onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
@@ -244,7 +254,7 @@ fun WordListScreen(
                     )
                 }
 
-                if (filteredWords.isEmpty() && !uiState.isLoading) {
+                if (visibleWords.isEmpty() && !uiState.isLoading && !isFiltering) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

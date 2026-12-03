@@ -4,19 +4,27 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Modern Violet Deep Background -->
+
+    <!-- Bazowe tło w kolorze głębokiego błękitu (LearningBlue) -->
     <path
-        android:fillColor="#4F46E5"
+        android:fillColor="#3D5FE8"
         android:pathData="M0,0h108v108h-108z" />
 
-    <!-- Soft Overlay Accent Circle -->
+    <!-- Delikatna poświata w centrum -->
     <path
-        android:fillColor="#6366F1"
-        android:pathData="M54,14 A40,40 0 1,0 54,94 A40,40 0 1,0 54,14 Z" />
+        android:fillColor="#5474F8"
+        android:pathData="M54,18 A36,36 0 1,0 54,90 A36,36 0 1,0 54,18 Z" />
 
-    <!-- Corner Decorative Curve -->
+    <!-- Nowoczesny akcent w prawym górnym rogu -->
     <path
-        android:fillColor="#818CF8"
-        android:pathData="M0,0 L108,0 L108,30 C70,40 40,70 30,108 L0,108 Z"
+        android:fillColor="#7B93FF"
+        android:pathData="M108,0 L108,45 C85,45 63,23 63,0 Z"
         android:alpha="0.25" />
+
+    <!-- Subtelny cień w lewym dolnym rogu -->
+    <path
+        android:fillColor="#243EA1"
+        android:pathData="M0,108 L0,63 C23,63 45,85 45,108 Z"
+        android:alpha="0.35" />
+
 </vector>

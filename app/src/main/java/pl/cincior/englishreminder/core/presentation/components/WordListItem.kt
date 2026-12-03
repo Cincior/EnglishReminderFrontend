@@ -1,5 +1,6 @@
 package pl.cincior.englishreminder.core.presentation.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,21 +16,27 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun WordListItem(
@@ -118,17 +125,34 @@ fun MemorizeChanceIndicator(
     memorizeChance: Float,
     modifier: Modifier = Modifier
 ) {
+    var hasAnimatedTarget by rememberSaveable { mutableStateOf(false) }
+    var lastTarget by rememberSaveable { mutableFloatStateOf(0f) }
+    val progress = remember {
+        Animatable(if (hasAnimatedTarget) lastTarget else 0f)
+    }
     val hasChance = memorizeChance >= 0f
     var showInfoDialog by remember { mutableStateOf(false) }
 
-    val progress = if (!hasChance) {
+    val targetProgress = if (!hasChance) {
         0f
     } else if (memorizeChance > 1f) {
         memorizeChance / 100f
     } else {
         memorizeChance
     }.coerceIn(0f, 1f)
-    val percentage = (progress * 100).roundToInt()
+    val percentage = (targetProgress * 100).roundToInt()
+
+    LaunchedEffect(targetProgress) {
+        delay(1.milliseconds)
+        if ((!hasAnimatedTarget || targetProgress != lastTarget) && targetProgress != 0f) {
+            lastTarget = targetProgress
+            hasAnimatedTarget = true
+            progress.animateTo(
+                targetProgress,
+                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
+            )
+        }
+    }
 
     Box(
         modifier = modifier
@@ -141,7 +165,7 @@ fun MemorizeChanceIndicator(
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator(
-            progress = { progress },
+            progress = { progress.value },
             modifier = Modifier.size(52.dp),
             color = if (hasChance) {
                 MaterialTheme.colorScheme.primary

@@ -1,0 +1,7 @@
+mutation UpdateCategory($categoryId: ID!, $name: String!) {
+    updateCategory(input: { categoryId: $categoryId, name: $name }) {
+        id
+        name
+        isDefault
+    }
+}

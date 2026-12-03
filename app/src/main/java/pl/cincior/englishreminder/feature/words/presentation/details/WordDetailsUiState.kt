@@ -2,10 +2,12 @@ package pl.cincior.englishreminder.feature.words.presentation.details
 
 import pl.cincior.englishreminder.core.domain.model.DateTime
 import pl.cincior.englishreminder.core.presentation.UiText
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import pl.cincior.englishreminder.feature.words.domain.model.UserWord
 
 data class WordDetailsUiState(
     val word: UserWord? = null,
+    val categories: List<UserCategory> = emptyList(),
     val isLoading: Boolean = false,
     val isTranslationVisible: Boolean = false,
     val error: UiText? = null,

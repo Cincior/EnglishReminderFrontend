@@ -26,6 +26,8 @@
     <string name="cannot_calculate_prediction">Nie można obliczyć szansy zapamiętania</string>
     <string name="prediction_service_error">Błąd usługi przewidywania powtórek</string>
     <string name="category_not_found">Nie znaleziono wybranej kategorii</string>
+    <string name="invalid_category">Niepoprawna kategoria</string>
+    <string name="duplicate_category">Kategoria o tej nazwie już istnieje</string>
     <string name="wrong_time_format">Niepoprawny format czasu</string>
     <string name="wrong_time">Niepoprawny czas powiadomienia</string>
     <string name="failed_to_schedule_notification">Nie udało się zaplanować powiadomienia</string>

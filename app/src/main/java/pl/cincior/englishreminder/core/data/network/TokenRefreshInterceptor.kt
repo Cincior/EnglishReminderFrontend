@@ -1,5 +1,6 @@
 package pl.cincior.englishreminder.core.data.network
 
+import android.util.Log
 import com.apollographql.apollo.ApolloClient
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking

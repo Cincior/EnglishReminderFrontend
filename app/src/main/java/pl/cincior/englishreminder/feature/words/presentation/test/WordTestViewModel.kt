@@ -13,12 +13,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cincior.englishreminder.core.domain.model.Result
-import pl.cincior.englishreminder.core.domain.model.error.WordError
 import pl.cincior.englishreminder.core.domain.service.TextToSpeechService
 import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserWord
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
+import pl.cincior.englishreminder.feature.words.domain.usecase.SubmitTestAnswerUseCase
 import javax.inject.Inject
 import kotlin.math.ceil
 
@@ -26,18 +26,17 @@ import kotlin.math.ceil
 class WordTestViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val wordRepository: WordRepository,
+    private val submitTestAnswerUseCase: SubmitTestAnswerUseCase,
     private val textToSpeechService: TextToSpeechService
 ) : ViewModel() {
     private val wordId = savedStateHandle.get<String>("wordId")?.takeIf(String::isNotBlank)
-    private val categoryName = savedStateHandle.get<String>("category")?.takeIf(String::isNotBlank)
-    private val category = categoryName?.let { name ->
-        WordCategory.entries.firstOrNull { it.name == name }
-    }
+    private val categoryId = savedStateHandle.get<String>("categoryId")?.takeIf(String::isNotBlank)
+    private val isAttentionTest = savedStateHandle.get<Boolean>("isAttentionTest") ?: false
+    private val isCategoryTest = categoryId != null || isAttentionTest
 
     private val _uiState = MutableStateFlow(
         WordTestUiState(
-            isCategoryTest = categoryName != null,
-            category = category
+            isCategoryTest = isCategoryTest
         )
     )
     val uiState: StateFlow<WordTestUiState> = _uiState.asStateFlow()
@@ -48,8 +47,8 @@ class WordTestViewModel @Inject constructor(
 
     init {
         val hasWordId = !wordId.isNullOrBlank()
-        val hasCategory = !categoryName.isNullOrBlank()
-        if (hasWordId == hasCategory || (hasCategory && category == null)) {
+        val hasCategory = !categoryId.isNullOrBlank()
+        if (!isAttentionTest && hasWordId == hasCategory) {
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -69,10 +68,15 @@ class WordTestViewModel @Inject constructor(
                 when (result) {
                     is Result.Success -> {
                         hasLoadedWords = true
-                        val selectedWords = if (wordId != null) {
+                        val selectedWords = if (isAttentionTest) {
+                            result.data
+                                .filter { word -> word.memorizeChance < 90f }
+                                .sortedWith(compareBy<UserWord> { word -> word.memorizeChance >= 0f }.thenBy { word -> word.memorizeChance })
+                                .take(10)
+                        } else if (wordId != null) {
                             result.data.filter { it.id == wordId }
                         } else {
-                            result.data.filter { it.category == category }
+                            result.data.filter { it.category.id == categoryId }
                         }
 
                         if (selectedWords.isEmpty()) {
@@ -80,7 +84,9 @@ class WordTestViewModel @Inject constructor(
                                 it.copy(
                                     isLoading = false,
                                     error = UiText.DynamicString(
-                                        if (wordId != null) {
+                                        if (isAttentionTest) {
+                                            "Brak słówek wymagających uwagi."
+                                        } else if (wordId != null) {
                                             "Nie znaleziono słówka do testu."
                                         } else {
                                             "Brak słówek w wybranej kategorii."
@@ -90,7 +96,12 @@ class WordTestViewModel @Inject constructor(
                             }
                         } else {
                             _uiState.update {
-                                it.copy(words = selectedWords, isLoading = false, error = null)
+                                it.copy(
+                                    words = selectedWords,
+                                    category = if (categoryId != null) selectedWords.first().category else null,
+                                    isLoading = false,
+                                    error = null
+                                )
                             }
                             startTimer()
                         }
@@ -134,19 +145,23 @@ class WordTestViewModel @Inject constructor(
 
         viewModelScope.launch {
             when (
-                val result = wordRepository.testWord(
+                val result = submitTestAnswerUseCase(
                     wordId = currentWord.id,
                     translation = state.answer,
                     timeToAnswer = elapsedSeconds
                 )
             ) {
                 is Result.Success -> {
-                    _uiState.update { it.copy(isSubmitting = false, result = result.data) }
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            result = result.data,
+                            error = null
+                        )
+                    }
                 }
                 is Result.Error -> {
-                    if (isTimeout &&
-                        result.error == WordError.Data.INVALID_WORD_DATA
-                    ) {
+                    if (isTimeout) {
                         _uiState.update {
                             it.copy(
                                 isSubmitting = false,
@@ -170,7 +185,8 @@ class WordTestViewModel @Inject constructor(
 
     fun moveToNextWord() {
         val state = _uiState.value
-        if (state.result == null || state.currentIndex >= state.words.lastIndex) return
+        val hasAnswerResult = state.result != null || state.isTimedOut
+        if (!hasAnswerResult || state.currentIndex >= state.words.lastIndex) return
 
         _uiState.update {
             it.copy(

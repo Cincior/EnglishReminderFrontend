@@ -1,6 +1,5 @@
 package pl.cincior.englishreminder.feature.words.presentation.add
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -40,11 +38,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import pl.cincior.englishreminder.core.presentation.components.AppDropdownMenu
 import pl.cincior.englishreminder.core.presentation.components.AppTextField
 import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.LoadingButton
 import pl.cincior.englishreminder.core.presentation.components.NotificationDateTimePicker
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 
 @Composable
 fun AddWordRoute(
@@ -81,14 +80,12 @@ fun AddWordScreen(
     onWordChange: (String) -> Unit,
     onTranslationChange: (String) -> Unit,
     onForceDuplicateChange: (Boolean) -> Unit,
-    onCategorySelect: (WordCategory) -> Unit,
+    onCategorySelect: (UserCategory) -> Unit,
     onScheduleNotificationChange: (Boolean) -> Unit,
     onScheduleDateChanged: (Long?) -> Unit,
     onScheduleTimeChanged: (hour: Int, minute: Int) -> Unit,
     onAddWordClick: () -> Unit
 ) {
-    var categoryDropdownExpanded by remember { mutableStateOf(false) }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -137,51 +134,20 @@ fun AddWordScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
             )
 
-            // Wybór kategorii
-            Column {
-                Text(
-                    text = "Kategoria słówka",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Box(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = uiState.selectedCategory.displayName,
-                        onValueChange = {},
-                        readOnly = true,
-                        enabled = false,
-                        label = { Text("Wybierz kategorię") },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { categoryDropdownExpanded = true }
-                    )
-                    DropdownMenu(
-                        expanded = categoryDropdownExpanded,
-                        onDismissRequest = { categoryDropdownExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
-                    ) {
-                        WordCategory.entries.forEach { category ->
-                            DropdownMenuItem(
-                                text = { Text(category.displayName) },
-                                onClick = {
-                                    onCategorySelect(category)
-                                    categoryDropdownExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-            }
+            AppDropdownMenu(
+                options = uiState.categories,
+                selectedOption = uiState.selectedCategory,
+                onOptionSelected = { category -> category?.let(onCategorySelect) },
+                optionLabel = { it.displayName },
+                label = "Kategoria słówka",
+                placeholder = "Wybierz kategorię",
+                groupLabel = { it.groupName }
+            )
 
             // Przełącznik: Wymuś duplikat
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -215,7 +181,7 @@ fun AddWordScreen(
             // Przełącznik: Zaplanuj powiadomienie
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )

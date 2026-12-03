@@ -1,0 +1,6 @@
+mutation DeleteCategory($categoryId: ID!) {
+    deleteCategory(categoryId: $categoryId) {
+        deleted
+        categoryId
+    }
+}

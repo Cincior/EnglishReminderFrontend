@@ -14,7 +14,7 @@ import pl.cincior.englishreminder.core.domain.model.Result
 import pl.cincior.englishreminder.core.domain.service.TextToSpeechService
 import pl.cincior.englishreminder.core.presentation.UiText
 import pl.cincior.englishreminder.core.presentation.asUiText
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import pl.cincior.englishreminder.feature.words.domain.repository.WordRepository
 import javax.inject.Inject
 
@@ -32,8 +32,25 @@ class WordDetailsViewModel @Inject constructor(
     init {
         if (wordId.isNotBlank()) {
             observeWord()
+            observeCategories()
         } else {
             _uiState.update { it.copy(error = UiText.StringResource(R.string.error_word_id_not_found)) }
+        }
+    }
+
+    private fun observeCategories() {
+        viewModelScope.launch {
+            wordRepository.getUserCategories().collect { result ->
+                if (result is Result.Success) {
+                    _uiState.update { it.copy(categories = result.data) }
+                }
+            }
+        }
+        viewModelScope.launch {
+            when (val result = wordRepository.fetchUserCategories()) {
+                is Result.Success -> Unit
+                is Result.Error -> _uiState.update { it.copy(error = result.error.asUiText()) }
+            }
         }
     }
 
@@ -72,7 +89,7 @@ class WordDetailsViewModel @Inject constructor(
         _uiState.update { it.copy(isTranslationVisible = !it.isTranslationVisible) }
     }
 
-    fun onCategorySelected(category: WordCategory) {
+    fun onCategorySelected(category: UserCategory) {
         val currentWord = _uiState.value.word ?: return
         viewModelScope.launch {
             val result = wordRepository.setCategory(currentWord.id, category)
@@ -148,6 +165,7 @@ class WordDetailsViewModel @Inject constructor(
                                 error = null
                             )
                         )
+
                     }
                 }
                 is Result.Error -> {
@@ -199,7 +217,12 @@ class WordDetailsViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(editState = it.editState.copy(isUpdating = true, error = null)) }
-            val result = wordRepository.updateWord(currentWord.id, newWord, newTranslation)
+            val result = wordRepository.updateWord(
+                currentWord.id,
+                newWord,
+                newTranslation,
+                currentWord.category.id
+            )
             when (result) {
                 is Result.Success -> {
                     _uiState.update {

@@ -1,5 +1,5 @@
-mutation AddWord($word: String!, $translation: String!, $forceDuplicate: Boolean!, $category: Category!) {
-    addWord(input: { word: $word, translation: $translation, forceDuplicate: $forceDuplicate, category: $category }) {
+mutation AddWord($word: String!, $translation: String!, $forceDuplicate: Boolean!, $categoryId: ID!) {
+    addWord(input: { word: $word, translation: $translation, forceDuplicate: $forceDuplicate, categoryId: $categoryId }) {
         created
         wordId
         existingWordId

@@ -36,6 +36,8 @@ fun WordError.asUiText(): UiText {
         WordError.Data.CANNOT_CALCULATE_PREDICTION -> UiText.StringResource(R.string.cannot_calculate_prediction)
         WordError.Data.PREDICTION_SERVICE_ERROR -> UiText.StringResource(R.string.prediction_service_error)
         WordError.Data.CATEGORY_NOT_FOUND -> UiText.StringResource(R.string.category_not_found)
+        WordError.Data.INVALID_CATEGORY -> UiText.StringResource(R.string.invalid_category)
+        WordError.Data.DUPLICATE_CATEGORY -> UiText.StringResource(R.string.duplicate_category)
         WordError.Data.WRONG_TIME_FORMAT -> UiText.StringResource(R.string.wrong_time_format)
         WordError.Data.WRONG_TIME -> UiText.StringResource(R.string.wrong_time)
         WordError.Data.FAILED_TO_SCHEDULE_NOTIFICATION -> UiText.StringResource(R.string.failed_to_schedule_notification)
@@ -45,5 +47,6 @@ fun WordError.asUiText(): UiText {
         WordError.Network.SERVER_ERROR -> UiText.StringResource(R.string.server_error)
         WordError.Network.UNKNOWN -> UiText.StringResource(R.string.unknown_error)
         WordError.Data.LOCAL_STORAGE_ERROR -> UiText.StringResource(R.string.local_storage_error)
+        is WordError.GraphQLMessage -> UiText.DynamicString(message)
     }
 }

@@ -2,12 +2,15 @@ package pl.cincior.englishreminder.core.di.module
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import pl.cincior.englishreminder.feature.words.data.local.WordDatabase
+import pl.cincior.englishreminder.feature.words.data.local.dao.CategoryDAO
 import pl.cincior.englishreminder.feature.words.data.local.dao.WordDAO
 import javax.inject.Singleton
 
@@ -22,7 +25,8 @@ object DatabaseModule {
             context,
             WordDatabase::class.java,
             "word_database"
-        ).fallbackToDestructiveMigration(dropAllTables = true)
+        ).addMigrations()
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
 
@@ -30,5 +34,11 @@ object DatabaseModule {
     @Singleton
     fun provideWordDao(wordDatabase: WordDatabase): WordDAO {
         return wordDatabase.wordDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCategoryDao(wordDatabase: WordDatabase): CategoryDAO {
+        return wordDatabase.categoryDao()
     }
 }

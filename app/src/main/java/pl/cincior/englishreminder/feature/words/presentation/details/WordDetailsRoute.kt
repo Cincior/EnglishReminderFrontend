@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.material3.AlertDialog
@@ -31,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -46,17 +46,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import pl.cincior.englishreminder.R
 import pl.cincior.englishreminder.core.domain.model.DateTime
+import pl.cincior.englishreminder.core.presentation.components.AppDropdownMenu
 import pl.cincior.englishreminder.core.presentation.components.AppTextField
 import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.LoadingButton
 import pl.cincior.englishreminder.core.presentation.components.NotificationDateTimePicker
-import pl.cincior.englishreminder.feature.words.domain.model.WordCategory
+import pl.cincior.englishreminder.core.presentation.components.SuccessCard
+import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 
 @Composable
 fun WordDetailsRoute(
@@ -99,7 +102,7 @@ fun WordDetailsScreen(
     onNavigationBack: () -> Unit,
     onStartTest: (String) -> Unit,
     onToggleTranslationVisibility: () -> Unit,
-    onCategorySelect: (WordCategory) -> Unit,
+    onCategorySelect: (UserCategory) -> Unit,
     onToggleNotificationPicker: (Boolean) -> Unit,
     onScheduleDateChanged: (Long?) -> Unit,
     onScheduleTimeChanged: (hour: Int, minute: Int) -> Unit,
@@ -112,11 +115,10 @@ fun WordDetailsScreen(
     onDeleteWordClick: () -> Unit,
     onPronounce: () -> Unit
 ) {
-    var categoryDropdownExpanded by remember { mutableStateOf(false) }
-
     val notificationState = uiState.notificationState
     val editState = uiState.editState
     val deleteState = uiState.deleteState
+    val locale = LocalConfiguration.current.locales[0]
 
     Scaffold(
         topBar = {
@@ -148,6 +150,7 @@ fun WordDetailsScreen(
                             )
                         }
                     }
+
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -182,39 +185,11 @@ fun WordDetailsScreen(
             }
 
             if (uiState.successMessage != null) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Text(
-                        text = uiState.successMessage.asString(),
-                        modifier = Modifier.padding(14.dp),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                SuccessCard(message = uiState.successMessage)
             }
 
             if (notificationState.successMessage != null) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                    )
-                ) {
-                    Text(
-                        text = notificationState.successMessage.asString(),
-                        modifier = Modifier.padding(14.dp),
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                SuccessCard(message = notificationState.successMessage)
             }
 
             val word = uiState.word
@@ -222,10 +197,11 @@ fun WordDetailsScreen(
                 // Karta ze słówkiem
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -236,9 +212,10 @@ fun WordDetailsScreen(
                         ) {
                             Text(
                                 text = word.word,
-                                style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.primary
                             )
                             IconButton(onClick = onPronounce) {
                                 Image(
@@ -251,29 +228,28 @@ fun WordDetailsScreen(
                             }
                         }
 
-                        Row(
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
-                            if (uiState.isTranslationVisible) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
-                                    text = "Tłumaczenie: ${word.translation}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    text = if (uiState.isTranslationVisible) word.translation else "••••••••",
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                            } else {
-                                Text(
-                                    text = "Tłumaczenie: ••••••••",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                    fontWeight = FontWeight.Normal
-                                )
-                            }
-
-                            TextButton(onClick = onToggleTranslationVisibility) {
-                                Text(if (uiState.isTranslationVisible) "Ukryj" else "Pokaż")
+                                TextButton(onClick = onToggleTranslationVisibility) {
+                                    Text(if (uiState.isTranslationVisible) "Ukryj" else "Pokaż")
+                                }
                             }
                         }
 
@@ -281,14 +257,14 @@ fun WordDetailsScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Dodano:",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = DateTime.formatDateString(word.insertDateTime),
@@ -296,11 +272,14 @@ fun WordDetailsScreen(
                                 )
                             }
 
-                            Column(horizontalAlignment = Alignment.End) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.End
+                            ) {
                                 Text(
                                     text = "Szansa zapamiętania:",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = if (word.memorizeChance >= 0) "${word.memorizeChance}%" else "Brak danych",
@@ -312,91 +291,88 @@ fun WordDetailsScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            WordAnswerStatCard(
+                                modifier = Modifier.weight(1f),
+                                label = "Poprawne",
+                                count = word.correctAnswersCount,
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            WordAnswerStatCard(
+                                modifier = Modifier.weight(1f),
+                                label = "Błędne",
+                                count = word.incorrectAnswersCount,
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Poprawne odpowiedzi:",
+                                    text = "Średni czas odpowiedzi:",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = word.correctAnswersCount.toString(),
+                                    text = if (word.correctAnswersCount + word.incorrectAnswersCount > 0) {
+                                        String.format(
+                                            locale,
+                                            "%.1f s",
+                                            word.averageTimeToAnswer
+                                        )
+                                    } else {
+                                        "Brak danych"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
 
-                            Column(horizontalAlignment = Alignment.End) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.End
+                            ) {
                                 Text(
-                                    text = "Błędne odpowiedzi:",
+                                    text = "Powiadomienia:",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = word.incorrectAnswersCount.toString(),
+                                    text = word.scheduledNotificationsCount.toString(),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.error
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
 
                         // Wybór kategorii
-                        Column(modifier = Modifier.padding(top = 8.dp)) {
-                            Text(
-                                text = "Kategoria",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            ExposedDropdownMenuBox(
-                                expanded = categoryDropdownExpanded,
-                                onExpandedChange = { categoryDropdownExpanded = it }
-                            ) {
-                                OutlinedTextField(
-                                    value = word.category.displayName,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                                    trailingIcon = {
-                                        ExposedDropdownMenuDefaults.TrailingIcon(
-                                            expanded = categoryDropdownExpanded
-                                        )
-                                    },
-                                    colors = ExposedDropdownMenuDefaults.textFieldColors()
-                                )
-                                ExposedDropdownMenu(
-                                    expanded = categoryDropdownExpanded,
-                                    onDismissRequest = { categoryDropdownExpanded = false }
-                                ) {
-                                    WordCategory.entries.forEach { category ->
-                                        DropdownMenuItem(
-                                            text = { Text(category.displayName) },
-                                            onClick = {
-                                                onCategorySelect(category)
-                                                categoryDropdownExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        AppDropdownMenu(
+                            options = uiState.categories,
+                            selectedOption = word.category,
+                            onOptionSelected = { category -> category?.let(onCategorySelect) },
+                            optionLabel = { it.displayName },
+                            label = "Kategoria",
+                            modifier = Modifier.padding(top = 8.dp),
+                            groupLabel = { it.groupName }
+                        )
                     }
                 }
 
                 // Sekcja: Sprawdź się
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -425,10 +401,11 @@ fun WordDetailsScreen(
                 // Sekcja: Zaplanuj powiadomienie
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -454,7 +431,7 @@ fun WordDetailsScreen(
 
                             Button(
                                 onClick = { onToggleNotificationPicker(!notificationState.showPicker) },
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.medium
                             ) {
                                 Text(if (notificationState.showPicker) "Ukryj" else "Zaplanuj")
                             }
@@ -548,7 +525,7 @@ fun WordDetailsScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.medium,
                     enabled = !deleteState.isDeleting
                 ) {
                     if (deleteState.isDeleting) {
@@ -564,5 +541,39 @@ fun WordDetailsScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun WordAnswerStatCard(
+    modifier: Modifier,
+    label: String,
+    count: Int,
+    containerColor: androidx.compose.ui.graphics.Color,
+    contentColor: androidx.compose.ui.graphics.Color
+) {
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = containerColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor
+            )
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = contentColor
+            )
+        }
     }
 }

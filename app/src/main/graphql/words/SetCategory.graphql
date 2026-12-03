@@ -1,6 +1,10 @@
-mutation SetCategory($wordId: ID!, $category: Category!) {
-    setCategory(setCategoryInput: { wordId: $wordId, category: $category }) {
+mutation SetCategory($wordId: ID!, $categoryId: ID!) {
+    setCategory(setCategoryInput: { wordId: $wordId, categoryId: $categoryId }) {
         wordId
-        category
+        category {
+            id
+            name
+            isDefault
+        }
     }
 }

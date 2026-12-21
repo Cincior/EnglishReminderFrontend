@@ -15,7 +15,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
     const val IP_ADDRESS_EMULATOR = "10.0.2.2";
-    const val IP_ADDRESS_EXTERNAL_DEVICE = "192.168.24.102";
+    const val IP_ADDRESS_EXTERNAL_DEVICE = "192.168.0.14";
 
     @IdentityApolloClient
     @Provides
@@ -23,7 +23,7 @@ object NetworkModule {
     fun provideApolloIdentityClient(
         apolloClientFactory: ApolloClientFactory
     ) : ApolloClient {
-        return apolloClientFactory.createPublicApolloClient("http://${IP_ADDRESS_EXTERNAL_DEVICE}:8080/graphql/IdentityService")
+        return apolloClientFactory.createPublicApolloClient("http://${IP_ADDRESS_EMULATOR}:8080/graphql/IdentityService")
     }
 
     @IdentityAuthorizedApolloClient
@@ -32,7 +32,7 @@ object NetworkModule {
     fun provideAuthorizedApolloIdentityClient(
         apolloClientFactory: ApolloClientFactory
     ) : ApolloClient {
-        return apolloClientFactory.createAuthorizedApolloClient("http://${IP_ADDRESS_EXTERNAL_DEVICE}:8080/graphql/IdentityService")
+        return apolloClientFactory.createAuthorizedApolloClient("http://${IP_ADDRESS_EMULATOR}:8080/graphql/IdentityService")
     }
 
     @WordApolloClient
@@ -41,6 +41,6 @@ object NetworkModule {
     fun provideApolloWordClient(
         apolloClientFactory: ApolloClientFactory
     ): ApolloClient {
-        return apolloClientFactory.createAuthorizedApolloClient("http://${IP_ADDRESS_EXTERNAL_DEVICE}:8080/graphql/wordService")
+        return apolloClientFactory.createAuthorizedApolloClient("http://${IP_ADDRESS_EMULATOR}:8080/graphql/wordService")
     }
 }

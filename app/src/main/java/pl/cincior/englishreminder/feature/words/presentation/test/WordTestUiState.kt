@@ -17,6 +17,9 @@ data class WordTestUiState(
     val submittedTimeSeconds: Float? = null,
     val result: TestWordResult? = null,
     val isTimedOut: Boolean = false,
+    val isHintVisible: Boolean = false,
+    val streak: Int = 0,
+    val correctAnswersCount: Int = 0,
     val error: UiText? = null,
     val speechError: UiText? = null
 ) {

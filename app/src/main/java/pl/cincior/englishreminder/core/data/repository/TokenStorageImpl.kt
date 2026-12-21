@@ -5,49 +5,39 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import pl.cincior.englishreminder.core.domain.repository.TokenStorage
+import androidx.datastore.preferences.core.byteArrayPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import pl.cincior.englishreminder.core.domain.repository.TokenStorage
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private val KEY_AUTH_TOKEN = byteArrayPreferencesKey("auth_token_tink")
+private val KEY_REFRESH_TOKEN = byteArrayPreferencesKey("refresh_token_tink")
+private val KEY_REMEMBER_ME = booleanPreferencesKey("remember_me")
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "auth")
 
 @Singleton
 class TokenStorageImpl @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    private val tokenCipher: TokenCipher
 ) : TokenStorage {
-    private companion object {
-        val KEY_AUTH_TOKEN = stringPreferencesKey("auth_token")
-        val KEY_REFRESH_TOKEN = stringPreferencesKey("refresh_token")
-        val KEY_REMEMBER_ME = booleanPreferencesKey("remember_me")
-    }
-
-    @Volatile
-    private var cachedAuthToken: String? = null
-
-    override fun getAuthTokenSync(): String? = cachedAuthToken
-
     override fun getAuthToken(): Flow<String?> {
         return context.dataStore.data.map { preferences ->
-            val token = preferences[KEY_AUTH_TOKEN]
-            cachedAuthToken = token
-            token
+            preferences[KEY_AUTH_TOKEN]?.let(tokenCipher::decrypt)
         }
     }
 
     override suspend fun saveAuthToken(token: String) {
-        cachedAuthToken = token
         context.dataStore.edit { preferences ->
-            preferences[KEY_AUTH_TOKEN] = token
+            preferences[KEY_AUTH_TOKEN] = tokenCipher.encrypt(token)
         }
     }
 
     override suspend fun clearAuthToken() {
-        cachedAuthToken = null
         context.dataStore.edit { preferences ->
             preferences.remove(KEY_AUTH_TOKEN)
         }
@@ -55,13 +45,13 @@ class TokenStorageImpl @Inject constructor(
 
     override fun getRefreshToken(): Flow<String?> {
         return context.dataStore.data.map { preferences ->
-            preferences[KEY_REFRESH_TOKEN]
+            preferences[KEY_REFRESH_TOKEN]?.let(tokenCipher::decrypt)
         }
     }
 
     override suspend fun saveRefreshToken(token: String) {
         context.dataStore.edit { preferences ->
-            preferences[KEY_REFRESH_TOKEN] = token
+            preferences[KEY_REFRESH_TOKEN] = tokenCipher.encrypt(token)
         }
     }
 

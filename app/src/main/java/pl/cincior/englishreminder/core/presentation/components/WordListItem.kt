@@ -22,21 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun WordListItem(
@@ -47,7 +41,8 @@ fun WordListItem(
     onNavigateToWordDetails: (String) -> Unit,
     showTranslation: Boolean = false,
     category: UserCategory? = null,
-    showMemorizeChance: Boolean = category?.isLearned != true
+    showMemorizeChance: Boolean = category?.isLearned != true,
+    animateMemorizeChance: Boolean = true
 ) {
     Card(
         onClick = { onNavigateToWordDetails(wordId) },
@@ -113,7 +108,10 @@ fun WordListItem(
                 }
 
                 if (showMemorizeChance) {
-                    MemorizeChanceIndicator(memorizeChance = memorizeChance)
+                    MemorizeChanceIndicator(
+                        memorizeChance = memorizeChance,
+                        animateProgress = animateMemorizeChance
+                    )
                 }
             }
         }
@@ -123,15 +121,12 @@ fun WordListItem(
 @Composable
 fun MemorizeChanceIndicator(
     memorizeChance: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    animateProgress: Boolean = true
 ) {
-    var hasAnimatedTarget by rememberSaveable { mutableStateOf(false) }
-    var lastTarget by rememberSaveable { mutableFloatStateOf(0f) }
-    val progress = remember {
-        Animatable(if (hasAnimatedTarget) lastTarget else 0f)
-    }
+    val progress = remember { Animatable(0f) }
     val hasChance = memorizeChance >= 0f
-    var showInfoDialog by remember { mutableStateOf(false) }
+    val showInfoDialog = remember { mutableStateOf(false) }
 
     val targetProgress = if (!hasChance) {
         0f
@@ -142,11 +137,8 @@ fun MemorizeChanceIndicator(
     }.coerceIn(0f, 1f)
     val percentage = (targetProgress * 100).roundToInt()
 
-    LaunchedEffect(targetProgress) {
-        delay(1.milliseconds)
-        if ((!hasAnimatedTarget || targetProgress != lastTarget) && targetProgress != 0f) {
-            lastTarget = targetProgress
-            hasAnimatedTarget = true
+    LaunchedEffect(targetProgress, animateProgress) {
+        if (animateProgress) {
             progress.animateTo(
                 targetProgress,
                 animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
@@ -159,13 +151,13 @@ fun MemorizeChanceIndicator(
             .size(52.dp)
             .then(
                 if (!hasChance) {
-                    Modifier.clickable { showInfoDialog = true }
+                    Modifier.clickable { showInfoDialog.value = true }
                 } else Modifier
             ),
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator(
-            progress = { progress.value },
+            progress = { if (animateProgress) progress.value else targetProgress },
             modifier = Modifier.size(52.dp),
             color = if (hasChance) {
                 MaterialTheme.colorScheme.primary
@@ -183,9 +175,9 @@ fun MemorizeChanceIndicator(
         )
     }
 
-    if (showInfoDialog) {
+    if (showInfoDialog.value) {
         AlertDialog(
-            onDismissRequest = { showInfoDialog = false },
+            onDismissRequest = { showInfoDialog.value = false },
             title = {
                 Text(
                     text = "Szansa zapamiętania",
@@ -196,7 +188,7 @@ fun MemorizeChanceIndicator(
                 Text("Szansa obliczona zostanie po co najmniej 2 próbach podania tłumaczenia.")
             },
             confirmButton = {
-                TextButton(onClick = { showInfoDialog = false }) {
+                TextButton(onClick = { showInfoDialog.value = false }) {
                     Text("OK")
                 }
             }

@@ -12,7 +12,7 @@ class TokenClaimsService @Inject constructor(
 ) {
     suspend fun getUserClaims(): UserClaims? {
         try {
-            val token = tokenStorage.getAuthTokenSync() ?: tokenStorage.getAuthToken().firstOrNull()
+            val token = tokenStorage.getAuthToken().firstOrNull()
             if (token == null) {
                 return null
             }

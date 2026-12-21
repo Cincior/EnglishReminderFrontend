@@ -26,6 +26,7 @@ class AddWordViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AddWordUiState())
     val uiState: StateFlow<AddWordUiState> = _uiState.asStateFlow()
 
+
     init {
         viewModelScope.launch {
             wordRepository.getUserCategories().collect { result ->

@@ -124,6 +124,10 @@ class WordTestViewModel @Inject constructor(
         }
     }
 
+    fun onToggleHint() {
+        _uiState.update { it.copy(isHintVisible = !it.isHintVisible) }
+    }
+
     fun checkAnswer() {
         submitAnswer(isTimeout = false)
     }
@@ -152,26 +156,30 @@ class WordTestViewModel @Inject constructor(
                 )
             ) {
                 is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
+                    val isCorrect = result.data.isCorrect
+                    _uiState.update { s ->
+                        s.copy(
                             isSubmitting = false,
                             result = result.data,
+                            streak = if (isCorrect) s.streak + 1 else 0,
+                            correctAnswersCount = if (isCorrect) s.correctAnswersCount + 1 else s.correctAnswersCount,
                             error = null
                         )
                     }
                 }
                 is Result.Error -> {
                     if (isTimeout) {
-                        _uiState.update {
-                            it.copy(
+                        _uiState.update { s ->
+                            s.copy(
                                 isSubmitting = false,
                                 isTimedOut = true,
+                                streak = 0,
                                 error = null
                             )
                         }
                     } else {
-                        _uiState.update {
-                            it.copy(
+                        _uiState.update { s ->
+                            s.copy(
                                 isSubmitting = false,
                                 submittedTimeSeconds = null,
                                 error = result.error.asUiText()
@@ -197,6 +205,7 @@ class WordTestViewModel @Inject constructor(
                 submittedTimeSeconds = null,
                 result = null,
                 isTimedOut = false,
+                isHintVisible = false,
                 error = null,
                 speechError = null
             )

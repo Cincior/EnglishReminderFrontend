@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import pl.cincior.englishreminder.R
@@ -57,6 +58,7 @@ import pl.cincior.englishreminder.core.presentation.components.AppDropdownMenu
 import pl.cincior.englishreminder.core.presentation.components.AppTextField
 import pl.cincior.englishreminder.core.presentation.components.ErrorCard
 import pl.cincior.englishreminder.core.presentation.components.LoadingButton
+import pl.cincior.englishreminder.core.presentation.components.MemorizeChanceIndicator
 import pl.cincior.englishreminder.core.presentation.components.NotificationDateTimePicker
 import pl.cincior.englishreminder.core.presentation.components.SuccessCard
 import pl.cincior.englishreminder.feature.words.domain.model.UserCategory
@@ -272,19 +274,21 @@ fun WordDetailsScreen(
                                 )
                             }
 
-                            Column(
+                            Row(
                                 modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.End
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Szansa zapamiętania:",
+                                    text = "Szansa zapamiętania",
+                                    modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.End
                                 )
-                                Text(
-                                    text = if (word.memorizeChance >= 0) "${word.memorizeChance}%" else "Brak danych",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold
+                                MemorizeChanceIndicator(
+                                    memorizeChance = word.memorizeChance,
+                                    animateProgress = true
                                 )
                             }
                         }
@@ -519,21 +523,16 @@ fun WordDetailsScreen(
                 )
             },
             confirmButton = {
-                Button(
+                LoadingButton(
+                    text = "Usuń",
                     onClick = onDeleteWordClick,
+                    isLoading = deleteState.isDeleting,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    shape = MaterialTheme.shapes.medium,
-                    enabled = !deleteState.isDeleting
-                ) {
-                    if (deleteState.isDeleting) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onError)
-                    } else {
-                        Text("Usuń")
-                    }
-                }
+                    loadingIndicatorColor = MaterialTheme.colorScheme.onError
+                )
             },
             dismissButton = {
                 OutlinedButton(onClick = { onShowDeleteConfirmation(false) }) {

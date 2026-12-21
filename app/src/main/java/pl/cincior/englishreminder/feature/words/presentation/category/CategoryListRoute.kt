@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -319,25 +318,25 @@ fun CategoryListScreen(
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
+                        LoadingButton(
+                            text = "Usuń",
                             onClick = onDeleteCategoryClick,
+                            modifier = Modifier.weight(1f),
+                            isLoading = uiState.isDeletingCategory,
+                            enabled = !uiState.isUpdatingCategory,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.error,
                                 contentColor = MaterialTheme.colorScheme.onError
                             ),
-                            enabled = !uiState.isDeletingCategory && !uiState.isUpdatingCategory
-                        ) {
-                            if (uiState.isDeletingCategory) {
-                                CircularProgressIndicator(color = MaterialTheme.colorScheme.onError)
-                            } else {
-                                Text("Usuń")
-                            }
-                        }
+                            loadingIndicatorColor = MaterialTheme.colorScheme.onError
+                        )
 
                         LoadingButton(
                             text = "Zapisz",
                             onClick = onUpdateCategoryClick,
-                            isLoading = uiState.isUpdatingCategory
+                            modifier = Modifier.weight(1f),
+                            isLoading = uiState.isUpdatingCategory,
+                            enabled = !uiState.isDeletingCategory
                         )
                     }
                 },

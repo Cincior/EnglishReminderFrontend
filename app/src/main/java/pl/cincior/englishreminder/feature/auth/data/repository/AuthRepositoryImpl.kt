@@ -1,6 +1,5 @@
 package pl.cincior.englishreminder.feature.auth.data.repository
 
-import android.util.Log
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.exception.ApolloException
 import com.google.firebase.messaging.FirebaseMessaging
@@ -36,9 +35,6 @@ class AuthRepositoryImpl @Inject constructor(
             val response = apolloIdentityClient.mutation(
                 LoginMutation(email, password)
             ).execute()
-            Log.i("Response", response.toString())
-            Log.i("obiekty", "$email $password")
-
             response.exception?.let { return Result.Error(it.toAuthNetworkError()) }
 
             if (response.hasErrors()) {

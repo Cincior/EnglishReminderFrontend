@@ -303,7 +303,8 @@ fun WordListScreen(
                                 translation = word.translation,
                                 memorizeChance = word.memorizeChance,
                                 category = word.category,
-                                onNavigateToWordDetails = onWordClick
+                                onNavigateToWordDetails = onWordClick,
+                                animateMemorizeChance = false
                             )
                         }
                     }

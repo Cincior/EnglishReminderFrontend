@@ -38,7 +38,7 @@ fun NotificationDateTimePicker(
 ) {
     val dateState: DatePickerState = rememberDatePickerState(
         initialSelectedDateMillis = if (dateTime.date != 0L) dateTime.date else System.currentTimeMillis(),
-        initialDisplayMode = DisplayMode.Picker
+        initialDisplayMode = DisplayMode.Input
     )
     val timeState: TimePickerState = rememberTimePickerState(
         initialHour = dateTime.hour,
@@ -63,14 +63,16 @@ fun NotificationDateTimePicker(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(vertical = 16.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -101,7 +103,8 @@ fun NotificationDateTimePicker(
 
             DatePicker(
                 state = dateState,
-                showModeToggle = true
+                showModeToggle = true,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

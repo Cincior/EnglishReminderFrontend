@@ -15,7 +15,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
     const val IP_ADDRESS_EMULATOR = "10.0.2.2";
-    const val IP_ADDRESS_EXTERNAL_DEVICE = "192.168.0.14";
+    const val IP_ADDRESS_EXTERNAL_DEVICE = "192.168.24.103";
 
     @IdentityApolloClient
     @Provides

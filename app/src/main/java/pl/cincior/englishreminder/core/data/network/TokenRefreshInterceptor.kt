@@ -1,7 +1,8 @@
 package pl.cincior.englishreminder.core.data.network
 
-import android.util.Log
 import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.exception.ApolloHttpException
+import com.apollographql.apollo.exception.ApolloNetworkException
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -9,8 +10,8 @@ import okhttp3.Response
 import pl.cincior.englishreminder.core.di.qualifier.IdentityApolloClient
 import pl.cincior.englishreminder.core.domain.repository.TokenStorage
 import pl.cincior.englishreminder.identity.graphql.RefreshMutation
+import java.io.IOException
 import javax.inject.Inject
-import javax.inject.Provider
 import javax.inject.Singleton
 
 @Singleton
@@ -20,6 +21,12 @@ class TokenRefreshInterceptor @Inject constructor(
 ) : Interceptor {
 
     private val lock = Any()
+
+    private sealed interface RefreshResult {
+        data class Success(val accessToken: String, val refreshToken: String) : RefreshResult
+        data object InvalidToken : RefreshResult
+        data object NetworkOrServerError : RefreshResult
+    }
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
@@ -48,23 +55,30 @@ class TokenRefreshInterceptor @Inject constructor(
                     return response
                 }
 
-                val newTokens = performTokenRefresh(refreshToken)
-                if (newTokens != null) {
-                    runBlocking {
-                        tokenStorage.saveAuthToken(newTokens.first)
-                        tokenStorage.saveRefreshToken(newTokens.second)
+                when (val result = performTokenRefresh(refreshToken)) {
+                    is RefreshResult.Success -> {
+                        runBlocking {
+                            tokenStorage.saveAuthToken(result.accessToken)
+                            tokenStorage.saveRefreshToken(result.refreshToken)
+                        }
+
+                        response.close()
+                        val newRequest = originalRequest.newBuilder()
+                            .header("Authorization", "Bearer ${result.accessToken}")
+                            .build()
+                        return chain.proceed(newRequest)
                     }
 
-                    response.close()
-                    val newRequest = originalRequest.newBuilder()
-                        .header("Authorization", "Bearer ${newTokens.first}")
-                        .build()
-                    return chain.proceed(newRequest)
-                } else {
-                    runBlocking {
-                        tokenStorage.clearAuthToken()
-                        tokenStorage.clearRefreshToken()
-                        tokenStorage.clearRememberMe()
+                    is RefreshResult.InvalidToken -> {
+                        runBlocking {
+                            tokenStorage.clearAuthToken()
+                            tokenStorage.clearRefreshToken()
+                            tokenStorage.clearRememberMe()
+                        }
+                    }
+
+                    is RefreshResult.NetworkOrServerError -> {
+                        // we do not clear tokens
                     }
                 }
             }
@@ -73,19 +87,54 @@ class TokenRefreshInterceptor @Inject constructor(
         return response
     }
 
-    private fun performTokenRefresh(refreshToken: String): Pair<String, String>? {
+    private fun performTokenRefresh(refreshToken: String): RefreshResult {
         return try {
             val response = runBlocking {
                 identityApolloClient.mutation(RefreshMutation(refreshToken = refreshToken)).execute()
             }
+
+            response.exception?.let { exception ->
+                return when (exception) {
+                    is ApolloNetworkException -> RefreshResult.NetworkOrServerError
+                    is ApolloHttpException -> {
+                        if (exception.statusCode >= 500) {
+                            RefreshResult.NetworkOrServerError
+                        } else {
+                            RefreshResult.InvalidToken
+                        }
+                    }
+                    else -> RefreshResult.NetworkOrServerError
+                }
+            }
+
+            if (response.hasErrors()) {
+                val errorCode = response.errorCode()
+                return if (errorCode == "INTERNAL_SERVER_ERROR") {
+                    RefreshResult.NetworkOrServerError
+                } else {
+                    RefreshResult.InvalidToken
+                }
+            }
+
             val refreshData = response.data?.refresh
             if (refreshData != null && refreshData.token.isNotBlank() && refreshData.refreshToken.isNotBlank()) {
-                Pair(refreshData.token, refreshData.refreshToken)
+                RefreshResult.Success(refreshData.token, refreshData.refreshToken)
             } else {
-                null
+                RefreshResult.InvalidToken
             }
-        } catch (e: Exception) {
-            null
+        } catch (_: ApolloNetworkException) {
+            RefreshResult.NetworkOrServerError
+        } catch (_: IOException) {
+            RefreshResult.NetworkOrServerError
+        } catch (e: ApolloHttpException) {
+            if (e.statusCode >= 500) {
+                RefreshResult.NetworkOrServerError
+            } else {
+                RefreshResult.InvalidToken
+            }
+        } catch (_: Exception) {
+            RefreshResult.NetworkOrServerError
         }
     }
 }
+
